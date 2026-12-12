@@ -1,94 +1,129 @@
 # Configure GitHub sign-in for DevWrapped on Netlify
 
-The GitHub sign-in flow is implemented in `netlify/functions/auth.js`. The deployed site displays “GitHub sign-in is not configured” until the OAuth app credentials and session secret are added to the Netlify site's runtime environment.
+This guide configures GitHub OAuth for the current Next.js + Netlify production application.
 
-## 1. Create a GitHub OAuth App
+The OAuth endpoints are implemented in netlify/functions/auth.js and are exposed as:
+- GET /api/auth/me
+- GET /api/auth/login
+- GET /api/auth/callback
+- POST /api/auth/logout
 
-While signed in to the GitHub account that owns the app:
+If OAuth is not configured, the app displays an explanatory setup message. Public-profile lookup is a separate mode and requires an optional server-side GITHUB_TOKEN.
 
-1. Open **GitHub → Settings → Developer settings → OAuth Apps**.
-2. Select **New OAuth App**.
-3. Set the application name to `DevWrapped 2026`.
-4. Set **Homepage URL** to the primary Netlify site URL, for example `https://YOUR-SITE.netlify.app`.
-5. Set **Authorization callback URL** to `https://YOUR-SITE.netlify.app/api/auth/callback`.
-6. Register the app, copy its **Client ID**, and generate a **Client secret**.
+## 1. Confirm the production site and branch
 
-Replace `YOUR-SITE` with the exact primary hostname shown in Netlify. Do not use a deploy-specific preview hostname for the production OAuth callback.
+Repository: https://github.com/emmy16-glitch/DevWrapped-154d9
 
-The current OAuth implementation requests only the `read:user` scope. It can read the connected user's profile/avatar and public GitHub activity/repository metadata. It does **not** request access to private repository contents. Do not broaden the OAuth scope without a separate product/privacy decision and clear user consent.
+The repository's default branch and the Netlify Production source branch were verified as migration/netlify-nextjs-ui on 12 December 2026. Confirm the current branch in GitHub and Netlify before making configuration changes. Do not assume a main branch exists.
 
-## 2. Add environment variables in Netlify
+Open the correct Netlify site and identify its primary production hostname. Use that exact HTTPS origin for the OAuth callback and PUBLIC_URL.
 
-Open the DevWrapped site in Netlify:
+## 2. Create a GitHub OAuth App
 
-**Site configuration → Environment variables → Add a variable**
+While signed in to the GitHub account that owns the OAuth app:
 
-Add these variables for the **Production** deploy context (and Deploy Preview too only if you intend to test OAuth on previews):
+1. Open GitHub Settings.
+2. Open Developer settings.
+3. Open OAuth Apps.
+4. Select New OAuth App.
+5. Set the application name to DevWrapped 2026.
+6. Set Homepage URL to the primary production site, for example https://YOUR-SITE.netlify.app.
+7. Set Authorization callback URL to https://YOUR-SITE.netlify.app/api/auth/callback.
+8. Register the app.
+9. Copy the Client ID.
+10. Generate a Client secret and store it securely.
+
+Replace YOUR-SITE with the actual primary Netlify hostname. Do not use a deploy-specific preview URL as the production callback.
+
+The current implementation requests only the read:user scope. This is intentionally narrow. It does not request the broad repo scope and does not retrieve private repository source code. Do not expand OAuth scopes without a separate privacy/security decision and clear product consent.
+
+## 3. Add Netlify environment variables
+
+In the correct Netlify site, open Site configuration → Environment variables.
+
+Add the following values to the Production deploy context:
 
 | Variable | Value |
 |---|---|
-| `GITHUB_CLIENT_ID` | Client ID from the GitHub OAuth App |
-| `GITHUB_CLIENT_SECRET` | Client secret from the GitHub OAuth App |
-| `SESSION_SECRET` | A cryptographically random value of at least 32 characters |
-| `PUBLIC_URL` | The canonical site origin, e.g. `https://YOUR-SITE.netlify.app` |
+| GITHUB_CLIENT_ID | Client ID from the GitHub OAuth App |
+| GITHUB_CLIENT_SECRET | Client secret from the GitHub OAuth App |
+| SESSION_SECRET | Cryptographically random value of at least 32 characters |
+| PUBLIC_URL | Canonical production origin, e.g. https://YOUR-SITE.netlify.app |
 
 Optional:
 
 | Variable | Purpose |
 |---|---|
-| `GITHUB_TOKEN` | Server-side read-only token for public-profile URL lookup when the visitor has not connected with OAuth. Keep it server-only. |
-| `OPENAI_API_KEY` | Direct AI provider key if Netlify AI Gateway is not providing credentials. |
-| `AI_MODEL` | Optional model override. |
+| GITHUB_TOKEN | Server-side read-only token for public-profile URL lookup when the visitor has not connected with OAuth |
+| OPENAI_API_KEY | Direct AI provider key if Netlify AI Gateway is not providing credentials |
+| AI_MODEL | Model override; defaults to gpt-4.1-mini |
 
-Do not prefix secrets with `NEXT_PUBLIC_`. Never put GitHub client secrets, session secrets, or tokens in client-side code or commit them to the repository.
+When Netlify AI Gateway is enabled, the runtime may provide NETLIFY_AI_GATEWAY_KEY and NETLIFY_AI_GATEWAY_URL. The app uses these first when both are available. Do not prefix any secret with NEXT_PUBLIC_.
 
-To generate a session secret locally, use a secure password manager or run:
+To generate a session secret locally:
 
-```bash
+~~~bash
 openssl rand -base64 48
-```
+~~~
 
-Copy the result directly into Netlify. Do not paste it into a chat or commit it.
+Copy the generated value directly into Netlify. Do not commit it or paste it into chat, source files or logs.
 
-## 3. Redeploy
+## 4. Local OAuth testing
 
-After saving the variables:
+The production OAuth App callback must match the production hostname exactly. For local testing, use a separate development OAuth App with the local Netlify Dev callback, or temporarily configure a dedicated test callback and restore the production callback afterward.
 
-1. Open **Deploys** for the DevWrapped site.
-2. Trigger **Clear cache and deploy site** (or deploy the latest commit).
-3. Wait for the Production deploy to become **Published**.
+When using Netlify Dev, confirm the local origin and callback path that the CLI reports. Do not assume the Next.js-only dev server provides the Netlify Function routes.
 
-The OAuth callback must exactly match the GitHub OAuth App callback URL, including HTTPS and the `/api/auth/callback` path.
+## 5. Redeploy
 
-## 4. Test the complete flow
+After saving environment variables:
+
+1. Open Deploys in Netlify.
+2. Trigger a deploy of the current production branch (clear cache only if there is a specific reason).
+3. Confirm the deploy uses migration/netlify-nextjs-ui or the currently verified production branch.
+4. Wait until Netlify reports Published.
+5. Open the primary production site and test the OAuth flow.
+
+Visitors continue seeing the previous published version while a new production deployment is Building.
+
+## 6. Test the complete flow
 
 1. Open the primary Netlify site in a private/incognito browser window.
-2. Click **Connect GitHub**.
-3. Approve the GitHub OAuth request.
-4. Confirm DevWrapped returns to the welcome screen and displays the connected username and GitHub avatar.
-5. Tick the AI-analysis consent box and select **Start my 2026 Wrapped**.
-6. Confirm the analysis screen discovers repositories and contribution activity, then produces the reveal and monthly journey.
-7. Test disconnect, reconnect, and a second GitHub account.
+2. Open /api/auth/me and confirm the returned flags show OAuth configured. This endpoint must not expose credentials.
+3. Click Connect GitHub.
+4. Approve the GitHub OAuth request.
+5. Confirm the browser returns to DevWrapped.
+6. Confirm the correct GitHub username and avatar appear.
+7. Tick the AI-analysis consent box and start the 2026 Wrapped.
+8. Confirm analysis stages, repository discovery and the final reveal.
+9. Open the Share Studio and confirm only the connected owner can publish their own report.
+10. Test logout, reconnect and a second GitHub account.
 
-The report is generated only after the visitor explicitly consents and starts the analysis. OAuth connection alone does not automatically send contribution data to AI.
+OAuth connection alone does not automatically send contribution data to AI. Report generation requires explicit consent.
 
-## Data coverage and privacy
+## 7. Data coverage and privacy
 
-- OAuth currently uses `read:user`, not the broad `repo` scope.
-- Repository details collected by the current report query are public repositories. Contribution totals/calendar may include aggregate private/internal activity only where GitHub makes those aggregate figures available to the account.
-- Private repository names, descriptions, code and dependency manifests are not collected or sent to AI.
-- Public profile URL lookup requires a server-side `GITHUB_TOKEN`; it cannot access private account data.
-- The GitHub token is sealed into an encrypted, HTTP-only, Secure (on HTTPS), SameSite=Lax session cookie. It is not returned to the browser JavaScript or sent to the AI provider.
-- AI enrichment is optional. If AI credentials are absent, factual GitHub analytics can still be produced and the UI should explain that AI narrative is unavailable.
+- OAuth currently uses read:user.
+- The report queries public repository metadata and contribution records.
+- Contribution totals/calendar may include aggregate private/internal activity only when GitHub exposes it to the authenticated account.
+- Private repository names, descriptions, code and dependency manifests are not collected.
+- Public-profile URL lookup uses GITHUB_TOKEN and cannot access private account data.
+- Public-profile lookup cannot publish on behalf of the profile owner.
+- The GitHub token is encrypted into an HTTP-only session cookie and is not returned to browser JavaScript or sent to the AI provider.
+- AI receives bounded contribution aggregates and public repository metadata, not OAuth tokens or source code.
+- AI enrichment is optional. If AI credentials are absent, factual analytics and deterministic chapters should still work.
+- Public publishing is opt-in and the stored report is redacted according to the owner's visibility choices.
 
-## Troubleshooting
+## 8. Troubleshooting
 
-- **“GitHub sign-in is not configured”**: one or more of `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, or `SESSION_SECRET` is missing from the Production environment. Save them and redeploy.
-- **GitHub says redirect_uri mismatch**: the OAuth App callback URL and `PUBLIC_URL` do not match the deployed site's canonical hostname and `/api/auth/callback` path.
-- **Returns with a generic sign-in error**: check the Netlify Function logs for the `auth` function. Verify the Client ID/secret pair and callback URL.
-- **Connected profile is shown but report generation fails**: inspect the `report` function logs and GitHub API quota/GraphQL response.
-- **Public profile lookup says a token is missing**: add a server-side read-only `GITHUB_TOKEN` or use Connect GitHub instead.
+| Problem | Checks |
+|---|---|
+| GitHub sign-in is not configured | Confirm GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET and SESSION_SECRET exist in the Production context; redeploy |
+| redirect_uri mismatch | Compare the GitHub OAuth callback URL with PUBLIC_URL and the exact production hostname |
+| Generic OAuth error | Check Netlify auth Function logs; verify the client ID/secret pair and callback |
+| Profile connects but report fails | Check report Function logs, GitHub GraphQL response and API quota |
+| Public profile lookup says token missing | Add a restricted server-side GITHUB_TOKEN or use Connect GitHub |
+| AI narrative is unavailable | Check Netlify AI Gateway configuration, OPENAI_API_KEY, AI_MODEL, provider quota and report Function logs |
+| Database health fails | Confirm Netlify Database is provisioned and its SQL migration has been applied |
 
-## Mobile map layout fixes
-
-The journey map uses a decorative parallax foreground layer. It must remain below the interactive month-node layer. The mobile map also reserves enough scroll runway for January to move above the fixed bottom action dock and respects the device safe-area inset. Keep these layering and safe-area rules when adjusting the map.
+Never log or share the OAuth client secret, session secret, GitHub token or AI provider key.

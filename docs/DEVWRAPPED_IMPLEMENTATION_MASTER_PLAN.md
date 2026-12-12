@@ -1,9 +1,9 @@
 # DevWrapped 2026 — Master Product & Implementation Brief
 
-> **This is the single source of truth for the next implementation phase.** Read this document together with the root `AGENTS.md`, the complete `docs/design-references/` folder, and the existing application code before making changes. Then implement the product in this repository. Do not stop after writing a plan.
+> **This is the product specification and acceptance standard. The current implementation and runtime truth live in the source code and the operational guides in docs/. Read these materials together before changing the product.** Read this document together with the root `AGENTS.md`, the complete `docs/design-references/` folder, and the existing application code before making changes. Then implement the product in this repository. Do not stop after writing a plan.
 
 **Repository:** https://github.com/emmy16-glitch/DevWrapped  
-**Approved visual-reference commit:** https://github.com/emmy16-glitch/DevWrapped/commit/b269f223c3f14715a380f419f48bc0028c253b6d  
+**Approved visual-reference commit:** https://github.com/emmy16-glitch/DevWrapped-154d9/commit/b269f223c3f14715a380f419f48bc0028c253b6d  
 **Reference directory:** `docs/design-references/`
 
 ---
@@ -49,7 +49,7 @@ Do not rely on an old conversation summary or on image filenames alone. Inspect 
 
 ### 2.2 Open every design image individually
 
-The complete approved reference set now contains these ten original PNGs (all are included in `docs/design-references/`):
+The approved reference set has ten numbered screens. Nine PNGs are tracked in `docs/design-references/` (01–07, 09 and 10). The repository-details reference (08) was supplied separately and is not a tracked file:
 
 - `01-public-wrapped-summary.png`
 - `02-grand-reveal-curtain-opening.png`
@@ -499,7 +499,7 @@ The current code documents important data limits:
 - Contribution totals and calendar are supplied by GitHub's contribution collection.
 - Contribution totals may include aggregate private/internal activity if GitHub exposes it and the user has enabled that setting; private repository details must not be fetched or displayed.
 - The current implementation requests up to 100 repositories per contribution type.
-- It requests up to 100 owned public repositories created in 2026.
+- It scans owned public repositories in pages of up to 100, with a maximum of ten pages (1,000 repositories), then keeps non-fork public repositories created or pushed during 2026.
 - Current public manifests are sampled from up to 24 repositories.
 - Manifest signals are current snapshots, not historical proof of when a skill was learned.
 - A detected technology is evidence, not proof of proficiency or mastery.
@@ -510,13 +510,11 @@ Preserve and improve these disclosures.
 
 ### Monthly data rules
 
-The contribution calendar can support daily and monthly contribution totals. Use it as the basis for the monthly activity view.
-
-Do not pretend the existing annual repository contribution totals provide a monthly breakdown. For month-specific repository cards, commits, PRs, issues or reviews, retrieve sufficient dated evidence through GitHub APIs and aggregate it correctly. If that data is not available, show only the supported monthly summary and clearly state the limitation.
+The contribution calendar supplies daily and monthly contribution totals. The current implementation also issues separate month-specific GitHub contribution-collection queries for commits, pull requests, issues and reviews, with a maximum of 25 repositories per contribution type per month. Preserve this separate dated retrieval; never derive monthly repository totals by redistributing annual totals. If a monthly query fails or does not return repository-level detail, retain the missing value as unavailable and disclose the limitation.
 
 Do not treat current repository stars as historical stars for a particular month. Label them as current stars or omit them from historical chapter claims.
 
-Do not infer "active repositories" for a month without evidence of dated activity in that month.
+The current key-commit sampling selects up to three of the most active public repositories per month, retrieves up to 20 recent commits per repository, filters by the connected user's GitHub author ID, excludes commits with 10,000 or more combined additions/deletions, and retains up to three representative highlights. This is a bounded sample, not a complete commit archive. Do not infer active repositories for a month without dated evidence.
 
 Do not call a technology "gained in September" merely because it appears in a current manifest. Prefer "technology detected in these public repositories" unless historical evidence supports a date.
 
@@ -719,6 +717,71 @@ When finished, provide a concise but specific report containing:
 Do not claim perfection without evidence. Do not hide incomplete integrations.
 
 ---
+
+## 14. Current implementation and deployment snapshot (12 December 2026)
+
+This section records the verified repository state at the time this document was updated. Recheck GitHub and Netlify before a later release; branch and deployment configuration can change.
+
+### 14.1 Repository consolidation
+
+- Repository: https://github.com/emmy16-glitch/DevWrapped-154d9
+- Default branch: migration/netlify-nextjs-ui.
+- This was the only branch listed by GitHub at the time of verification.
+- GitHub returned no open pull requests.
+- A branch named main did not exist.
+- The Netlify Production screen supplied for the project showed production deployments sourced from migration/netlify-nextjs-ui.
+
+The current branch is therefore the single source of truth. The existing commits are already on this branch; there is no open pull request or second current branch waiting to be merged. Do not create a parallel Vite application or attempt to merge into a nonexistent main branch. Preserve the Next.js production source until a deliberate, verified migration is planned.
+
+### 14.2 Implemented source areas
+
+The current repository contains implementation for:
+- GitHub OAuth login/callback, session status and logout.
+- Public-profile lookup using a server-side read-only token.
+- Consent-gated report generation with streamed progress.
+- Annual contribution analytics and dated monthly evidence.
+- Public repository discovery and bounded current manifest signals.
+- Deterministic monthly chapter states and evidence-based narratives.
+- Optional AI enrichment with provider error handling.
+- Animated reveal, overview, eight-slide story recap and interactive journey map.
+- Twelve monthly chapter views and repository detail modal.
+- Share Studio with five themes, three output formats, card types, visible-stat controls, PNG export and caption copy.
+- Owner-only, opt-in public publishing with visibility redaction.
+- Public Wrapped rendering, social metadata and generated Open Graph image.
+- Netlify Database migration and health check.
+
+The presence of a code path does not prove its production credentials or external integration are configured. OAuth, AI Gateway, GitHub API access, database publishing and public sharing still require live smoke tests on the production site.
+
+### 14.3 Build and test baseline
+
+The latest application commit before this documentation consolidation was 0422ffe93fb52b0141fb03402ce4c2226963c349. Its GitHub Actions CI run completed successfully:
+- 31 of 31 automated tests passed.
+- TypeScript typecheck passed.
+- ESLint passed.
+- Next.js production build passed.
+
+CI run: https://github.com/emmy16-glitch/DevWrapped-154d9/actions/runs/49006253030
+
+This is source/build evidence, not proof of a live OAuth, AI Gateway, GitHub API, Netlify Database or Netlify Production smoke test. The documentation commit triggers another CI run.
+
+### 14.4 Production deployment behavior
+
+The production build is Next.js on Netlify with the automatically managed OpenNext adapter. The repository configures Node.js 22, npm run build, .next as the publish directory and netlify/functions as the Functions directory.
+
+A Netlify Production deployment screenshot showed a Git-push deployment from migration/netlify-nextjs-ui. While a new deploy is Building, visitors continue seeing the previous Published deploy. Always wait for Published, verify the deployed commit SHA and run the smoke tests in docs/DEPLOYMENT_AND_OPERATIONS.md before declaring a release live.
+
+## 15. Source-of-truth and release rules
+
+1. GitHub's current default branch and Netlify's production branch must be checked before any merge or release.
+2. Do not assume a branch named main exists.
+3. Do not create a pull request when all intended changes are already on the default branch and no PR is required.
+4. Do not claim a merge occurred if no branch or pull request was merged.
+5. Do not switch from Next.js to Vite as a routine cleanup.
+6. Do not rename the production branch without updating Netlify and verifying a complete production deploy.
+7. Keep all application changes, tests and documentation in the same canonical source branch.
+8. Record the GitHub commit, CI result, Netlify deploy ID and Published status for every release.
+9. Distinguish automated build success from real integration testing.
+10. Preserve the last known-good Netlify Published deployment for rollback.
 
 ## Final product standard
 

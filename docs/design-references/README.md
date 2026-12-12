@@ -1,41 +1,65 @@
 # DevWrapped 2026 — Approved Design References
 
-These ten images are the approved visual reference set for DevWrapped 2026. They define the visual direction and intended experience. The current GitHub reference commit tracks images 01–07, 09 and 10. The separately supplied image 08 was inspected during the migration; the modal is implemented from that visual reference and the written specification, but the image file itself is not required by the application. Study every image before implementing UI.
+The design references define the intended visual language and product flow. They are concept references, not sources of real user data.
 
-> **Important:** These are visual concept references, not a source of real user data. Any names, repository details, counts, stars, commit totals, user numbers, dates, skill claims, and other metrics visible in the mockups are illustrative placeholders. The application must calculate and display only data supported by the connected or public GitHub data it actually retrieves.
+## 1. Asset status
 
-## Reference asset status
+The current repository tracks **nine PNG reference assets**:
+- Images 01–07.
+- Image 09.
+- Image 10.
 
-Nine reference PNGs are currently tracked in the repository. The repository-modal reference was supplied separately and inspected locally; it is not a runtime asset.
+The repository-modal reference (image 08) was supplied separately during the project and is not a tracked PNG in the current repository. Its requirements are represented in this index and in the repository modal implementation. Do not refer to image 08 as a file that can be opened from this repository.
 
-## Image index
+The UI scene artwork used by the app is separately implemented as original lightweight SVG assets in public/art/.
 
-| File | Screen / purpose | What the implementation should reproduce |
+## 2. Image index
+
+| Reference | Screen / purpose | Design and interaction intent |
 |---|---|---|
-| `01-public-wrapped-summary.png` | Public Wrapped summary | Shareable developer identity, avatar, year stats, timeline highlights, featured repositories, archetype, and entry to the full journey. |
-| `02-grand-reveal-curtain-opening.png` | Grand reveal | The post-analysis reveal moment: opening curtains, particles/confetti, a clear “journey ready” message, and a working Begin Journey action. |
-| `03-share-customization-studio.png` | Share customization | Theme and format selection, live preview, selectable stats, public-link generation, export, and real social-share actions. |
-| `04-welcome-github-connection.png` | Welcome / onboarding | DevWrapped branding, Connect GitHub OAuth, and the alternative public GitHub profile URL input. |
-| `05-github-analysis-and-repository-discovery.png` | Import / analysis | Connected identity/avatar, discovered repository list, real analysis stages, meaningful progress, and loading states. |
-| `06-interactive-january-december-journey-map.png` | Full-year journey map | The illustrated winding January–December path, clickable month milestones, jump-to-month navigation, layered scenery, and active-month state. |
-| `07-month-chapter-april-builder-phase.png` | Monthly chapter example | Month title and narrative, monthly stats, project cards, expandable Skills / Key commits / What changed sections, and previous/next navigation. |
-| `08-repository-details-pooltrace-modal.png` | Repository detail modal | A contextual modal over the journey map with repository summary, stack, key moments, close action, and Open Repository link. |
-| `09-scrolling-parallax-journey-map.png` | Journey map motion state | Scroll-driven camera movement, layered parallax scenery, drifting clouds, swaying/floating developer icons, glowing path, and active-month tooltip. |
-| `10-month-chapter-september-momentum-phase.png` | Expanded monthly chapter | Rich expanded skill map, commit highlights, month-over-month activity comparisons, and interactive data sections. |
+| 01-public-wrapped-summary.png | Public Wrapped summary | Developer identity, avatar, annual statistics, timeline highlights, featured repositories and entry into the full journey |
+| 02-grand-reveal-curtain-opening.png | Grand reveal | Opening curtains, particles/confetti, clear journey-ready message and working Begin Journey action |
+| 03-share-customization-studio.png | Share customization | Theme and format selection, live preview, content/stat selection, export, public link and real social-share actions |
+| 04-welcome-github-connection.png | Welcome/onboarding | DevWrapped identity, GitHub OAuth, public-profile lookup and fictional demo entry |
+| 05-github-analysis-and-repository-discovery.png | Analysis | Connected identity/avatar, discovered repositories, actual progress stages and useful loading/error states |
+| 06-interactive-january-december-journey-map.png | Full-year journey | Illustrated winding twelve-month path, clickable month markers, jump-to-month navigation, layered scenery and active-month state |
+| 07-month-chapter-april-builder-phase.png | Monthly chapter | Chapter title/narrative, monthly statistics, repository cards and expandable evidence sections |
+| 08-repository-details-pooltrace-modal.png | Repository detail modal (separately supplied) | Contextual repository information, evidence-backed stack, key moments, close action and real GitHub repository link |
+| 09-scrolling-parallax-journey-map.png | Journey map motion | Scroll-linked camera, layered parallax, ambient scenery, glowing path and active-month tooltip |
+| 10-month-chapter-september-momentum-phase.png | Expanded monthly chapter | Richer evidence view, commit highlights, month comparisons and interactive sections |
 
-## Product and interaction contract
+## 3. Data integrity
 
-1. **Rebuild the UI as real components.** Do not use these screenshots as flattened page backgrounds. Recreate their layouts, cards, buttons, typography, illustrations, visual effects, and responsive behavior.
-2. **GitHub identity is data-driven.** After OAuth, display the user's actual GitHub avatar and profile information throughout the product. Use the DevWrapped mascot as the fallback if no usable avatar is available. Public-profile mode must work without OAuth and clearly disclose that private data is unavailable.
-3. **Repositories and metrics must be real.** Repository cards, languages, commits, pull requests, issues, stars, monthly activity, and project details must come from actual GitHub API responses. Do not copy the example values shown in the images.
-4. **The journey map must be interactive.** Every month node is selectable, the camera/scene responds to scrolling, Jump to Month works, and selecting a month opens its corresponding chapter.
-5. **Chapter content must work.** Project cards and expandable sections must respond to interaction. Previous Month, Continue Journey, and Next Month navigation must work and preserve the selected year/month context.
-6. **Repository modals must work.** Selecting a repository opens its details; close and Open Repository actions work; the modal remains usable on mobile.
-7. **Sharing must be functional.** Theme and format changes update the preview immediately. Users can choose visible statistics, export share images, create a public link, and use working share/copy actions. Public reports must respect the owner's visibility choices.
-8. **Motion is part of the product.** Use purposeful entrance/reveal transitions, scroll-linked movement, parallax, floating/swaying ambient objects, glowing trails, spring interactions, counters, modal transitions, and satisfying micro-interactions. Respect reduced-motion preferences and optimise for mid-range phones.
-9. **Do not fabricate.** The screenshots contain illustrative names, numbers, dates, and project claims. Never present them as facts about a real user. Explain or omit metrics that GitHub does not expose reliably.
-10. **Preserve the existing application.** Inspect its architecture and current functionality before changing it. Integrate the design into the existing codebase rather than replacing working systems without justification.
+Any names, repository details, numbers, stars, dates, commit messages, user counts, skills or achievements visible in the mockups are illustrative. They must never be copied into a real report.
 
-## Recommended implementation review
+All live report values must be derived from the connected or public GitHub data actually retrieved. If the API does not expose a reliable value, show it as unavailable, omit it or explain the limitation. Do not infer historical monthly activity from annual totals.
 
-Before coding, produce a screen-by-screen design breakdown, interaction inventory, user flow, data mapping, animation plan, and implementation sequence. Compare the finished UI against all ten references at mobile and desktop sizes. Test every visible control; no decorative or dead buttons.
+See docs/DATA_AND_PRIVACY.md for the exact metric definitions and coverage boundaries.
+
+## 4. Product and interaction contract
+
+1. Rebuild the interface as real components. Do not use the screenshots as flattened page backgrounds.
+2. Use the real GitHub identity/avatar after OAuth. Keep the mascot fallback if an avatar cannot be loaded.
+3. Public-profile mode must work without OAuth and must disclose that it cannot see private account data.
+4. Repository cards, languages, contribution counts, commit highlights and project details must come from real GitHub responses.
+5. All twelve month nodes must be selectable. Jump-to-month, scroll and map navigation must work.
+6. Monthly chapters must distinguish active, quiet and future months.
+7. Repository cards must open the contextual repository modal. Close, Escape and Open Repository actions must work.
+8. Share Studio controls must update the live preview. PNG export and share/copy actions must work.
+9. Public publishing must be opt-in, owner-only and subject to the selected visibility settings.
+10. Motion should be purposeful and performant. Respect reduced-motion preferences and keep the app usable on mid-range phones.
+11. Every visible control must work; do not leave decorative buttons that appear interactive.
+12. Do not fabricate facts or overstate what a contribution, language or dependency proves.
+
+## 5. Responsive and accessibility review
+
+Compare the implemented UI with the references at phone, tablet and desktop widths. In particular:
+- Preserve the map's interactive month-node layer above decorative foreground scenery.
+- Reserve enough scroll runway for the first/last month nodes to remain reachable around the fixed dock.
+- Respect safe-area insets on phones.
+- Prevent horizontal overflow and clipped date labels.
+- Keep touch targets and text readable.
+- Ensure dialogs, controls and navigation work with keyboard and assistive technology.
+- Respect prefers-reduced-motion.
+
+The master product specification is in docs/DEVWRAPPED_IMPLEMENTATION_MASTER_PLAN.md. Current code locations and runtime responsibilities are mapped in docs/ARCHITECTURE.md.
