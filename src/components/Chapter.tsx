@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { MONTHS, SHORT, chapter, monthState, weekLabels } from "../../lib/chapters.js";
+import { MONTHS, SHORT, chapter, weekLabels } from "../../lib/chapters.js";
 import type { Chapter, MonthRepo, Report } from "./types";
-import { Cloud, Icon, IconButton, Logo, Mascot, Section, compact, fmt } from "./ui";
+import { Cloud, Icon, IconButton, Logo, Mascot, Section, compact, dateLabel, fmt } from "./ui";
 
 const LANG_COLORS: Record<string, string> = { TypeScript: "#3178c6", JavaScript: "#f1c40f", Python: "#3fa34d", Rust: "#b7410e", Go: "#00add8", Java: "#e76f00", Ruby: "#cc342d", PHP: "#777bb3", Swift: "#f05138", Kotlin: "#a97bff", HTML: "#e34c26", CSS: "#7b3fe4" };
 
@@ -13,8 +13,12 @@ export function ChapterView({ report, month, paused, onMonth, onMap, onShare, on
   const ch = chapter(report, month) as unknown as Chapter;
   const [open, setOpen] = useState({ projects: true, skills: false, commits: false, changes: false });
   const toggle = (k: keyof typeof open) => setOpen((o) => ({ ...o, [k]: !o[k] }));
-  const states = MONTHS.map((_: string, m: number) => monthState(report, m) as string);
   const mo = ch.mo;
+  const typedCounts = [mo.commits, mo.pullRequests, mo.issues, mo.reviews];
+  const hasTypedCounts = typedCounts.every((value) => value !== null && value !== undefined);
+  const typedTotal = hasTypedCounts ? typedCounts.reduce((sum, value) => sum + Number(value), 0) : 0;
+  const otherContributions = hasTypedCounts && typedTotal <= mo.total ? mo.total - typedTotal : null;
+  const typeScopeMismatch = hasTypedCounts && typedTotal > mo.total;
   const ready = ch.state === "active";
 
   useEffect(() => {
@@ -49,29 +53,19 @@ export function ChapterView({ report, month, paused, onMonth, onMap, onShare, on
           <IconButton icon="share" label="Open share studio" onClick={onShare} tone="pink" />
         </div>
 
-        <nav className="journey-strip" aria-label="Your dev journey: choose a month">
-          <span className="js-title">Your Dev Journey</span>
-          <ol>
-            {states.map((s: string, m: number) => (
-              <li key={m}>
-                <button type="button" className={`${s} ${m === month ? "cur" : ""}`} aria-current={m === month ? "step" : undefined} aria-label={`${MONTHS[m]} 2026${s === "future" ? " (not reached yet)" : s === "empty" ? " (no recorded activity)" : ""}`} onClick={() => onMonth(m)}>
-                  {m === month ? <Icon name="book" size={14} /> : s === "active" ? <Icon name="check" size={12} /> : null}
-                </button>
-              </li>
-            ))}
-          </ol>
-        </nav>
-
         <header className="ch-hero">
           <div className="ch-mascot" aria-hidden="true"><Mascot size={128} laptop /></div>
           <span className="chapter-tag"><Icon name="book" size={18} /> Chapter {ch.number}</span>
           <h1 className="ch-title">{ch.name} <em>2026</em></h1>
           <p className="ch-ribbon"><Icon name="bolt" size={16} /> {ch.title}</p>
           <p className="ch-narrative">{ch.narrative}</p>
+          {month === 11 && <p className="month-scope">December figures include activity through {dateLabel(report.asOf)}.</p>}
         </header>
 
         {ch.state === "future" ? (
           <div className="glass notice-card"><Icon name="hourglass" size={30} /><p>{ch.insight}</p></div>
+        ) : ch.state === "empty" ? (
+          <div className="glass quiet-month-card"><Icon name="book" size={28} /><div><b>A quiet month on GitHub</b><p>{ch.insight}</p></div></div>
         ) : (
           <>
             <div className="bubbles" role="list" aria-label={`${ch.name} statistics`}>
@@ -81,7 +75,16 @@ export function ChapterView({ report, month, paused, onMonth, onMap, onShare, on
               <div className="bubble b-green" role="listitem"><Icon name="laptop" size={24} /><b className="stack">{ch.stack || "—"}</b><small>{ch.stack ? "Top languages" : "No language data"}</small></div>
               <div className="bubble b-pink insight" role="listitem"><span className="insight-tag"><Icon name="sparkle" size={14} fill /> Key Insight</span><p>{ch.insight}</p></div>
             </div>
-            {strip && <p className="mini-stats" aria-label="Pull requests, issues and reviews this month"><span><b>{fmt(mo.pullRequests)}</b> pull requests</span><span><b>{fmt(mo.issues)}</b> issues</span><span><b>{fmt(mo.reviews)}</b> reviews</span></p>}
+            {strip && <>
+              <p className="mini-stats" aria-label="Repository-level contribution types this month">
+                <span><b>{fmt(mo.commits)}</b> commits</span>
+                <span><b>{fmt(mo.pullRequests)}</b> {mo.pullRequests === 1 ? "pull request" : "pull requests"}</span>
+                <span><b>{fmt(mo.issues)}</b> {mo.issues === 1 ? "issue" : "issues"}</span>
+                <span><b>{fmt(mo.reviews)}</b> {mo.reviews === 1 ? "review" : "reviews"}</span>
+                {otherContributions !== null && <span><b>{fmt(otherContributions)}</b> other / unclassified</span>}
+              </p>
+              <p className="fine tight">{typeScopeMismatch ? "GitHub's repository-level type totals exceed the contribution-calendar total; these data scopes do not reconcile and are shown separately." : otherContributions !== null ? "The other / unclassified figure is the difference between the calendar total and the four available repository-level contribution types." : "Repository-level type counts are a partial breakdown and should not be added to the calendar total."}</p>
+            </>}
           </>
         )}
 
@@ -102,17 +105,14 @@ export function ChapterView({ report, month, paused, onMonth, onMap, onShare, on
           </div>
         )}
 
-        {ch.state === "empty" && <div className="glass notice-card"><Icon name="book" size={30} /><p>{ch.insight}</p></div>}
 
         <footer className="ch-nav">
           <button type="button" className="sign sign-l" onClick={() => (month > 0 ? onMonth(month - 1) : onMap())}><Icon name="left" size={18} /> {month > 0 ? `${MONTHS[month - 1]} 2026` : "Journey map"}</button>
           <button type="button" className="btn btn-pink btn-xl continue" onClick={cont}>{month < 11 ? "Continue Journey" : "Finish & share"} <Icon name="arrow" size={24} /></button>
-          <button type="button" className="sign sign-r" onClick={() => (month < 11 ? onMonth(month + 1) : onFinish())}>{month < 11 ? `${MONTHS[month + 1]} 2026` : "Share"} <Icon name="right" size={18} /></button>
         </footer>
-        <div className="ch-progress">
-          <button type="button" className="link-btn light" onClick={onMap}><Icon name="map" size={16} /> Return to journey map</button>
-          <ol aria-label={`Chapter ${ch.number} of 12`}>{MONTHS.map((_: string, m: number) => <li key={m}><button type="button" className={m === month ? "cur" : m < month ? "past" : ""} aria-label={`Go to ${MONTHS[m]}`} aria-current={m === month ? "step" : undefined} onClick={() => onMonth(m)} /></li>)}</ol>
-          <small>Chapter {ch.number} of 12 · use ← → keys to travel</small>
+        <div className="ch-progress" aria-label={`Chapter ${ch.number} of 12`}>
+          <div className="chapter-progress-track"><i style={{ width: `${(ch.number / 12) * 100}%` }} /></div>
+          <small>Chapter {ch.number} of 12</small>
         </div>
       </div>
     </div>
@@ -138,12 +138,12 @@ function ProjectsCarousel({ mo, repos, onRepo }: { mo: Chapter["mo"]; repos: Mon
           <li key={r.name} className={`pcard tint-${i % 3}`}>
             <button type="button" onClick={() => onRepo(r.name)} aria-label={`Open details for ${r.name}`}>
               <span className="pc-top"><span className={`repo-ico tone-${["blue", "purple", "teal"][i % 3]}`}>{(r.name.split("/")[1] || r.name)[0].toUpperCase()}</span><b>{r.name.split("/")[1] || r.name}</b></span>
-              <span className="pc-desc">{r.description || "No description provided."}</span>
+              <span className="pc-desc">{r.description || `${fmt(r.commits + r.pullRequests + r.issues + r.reviews)} recorded 2026 contributions · no repository description supplied`}</span>
               <span className="pc-tags">
                 {r.language && <span className="tag"><i style={{ background: LANG_COLORS[r.language] || "#8a7bd8" }} />{r.language}</span>}
                 <span className="tag ok"><Icon name="check" size={12} /> {fmt(r.commits)} commit{r.commits === 1 ? "" : "s"}</span>
                 {r.pullRequests > 0 && <span className="tag">{fmt(r.pullRequests)} PR{r.pullRequests === 1 ? "" : "s"}</span>}
-                {r.stars !== null && <span className="tag">★ {compact(r.stars)} now</span>}
+                {r.stars !== null && r.stars > 0 && <span className="tag">★ {compact(r.stars)} current stars</span>}
               </span>
               <span className="pc-go" aria-hidden="true"><Icon name="right" size={18} /></span>
             </button>
@@ -192,7 +192,7 @@ function SkillMap({ ch, onRepo }: { ch: Chapter; onRepo: (n: string) => void }) 
 function Commits({ ch }: { ch: Chapter }) {
   const list = ch.mo.keyCommits;
   if (!ch.mo.commitDetail) return <p className="empty light">Dated commit details could not be retrieved for this report, so no commits are listed rather than guessing.</p>;
-  if (!list.length) return <p className="empty light">No attributable commit highlights were retrieved for this month. Commits can be missing when work happened in private or non-default branches.</p>;
+  if (!list.length) return <p className="empty light">{ch.mo.bulkCommitsOmitted ? `${ch.mo.bulkCommitsOmitted} very large commit diff${ch.mo.bulkCommitsOmitted === 1 ? " was" : "s were"} left out of the highlights. They still count in your GitHub contribution totals.` : "No attributable commit highlights were retrieved for this month. Commits can be missing when work happened in private or non-default branches."}</p>;
   return (
     <div className="commits">
       <ul>
@@ -200,14 +200,14 @@ function Commits({ ch }: { ch: Chapter }) {
           <li key={c.oid}>
             <a href={c.url} target="_blank" rel="noopener noreferrer" aria-label={`${c.message} in ${c.repo}, ${c.additions} additions, ${c.deletions} deletions. Opens on GitHub.`}>
               <code>{c.oid.slice(0, 7)}</code>
-              <span className="cm"><b>{c.message || "(no message)"}</b><small>{c.repo} · {c.date}</small></span>
+              <span className="cm"><b>{c.message || "(no message)"}</b><small>{c.repo} · {dateLabel(c.date)}</small></span>
               <span className="diff"><i className="add">+{fmt(c.additions)}</i><i className="del">−{fmt(c.deletions)}</i></span>
               <Icon name="external" size={16} />
             </a>
           </li>
         ))}
       </ul>
-      <p className="fine tight"><Icon name="commit" size={14} /> {fmt(ch.mo.commits)} commits this month · showing the {list.length} largest by lines changed among your recent commits in your 3 most active public repositories.</p>
+      <p className="fine tight"><Icon name="commit" size={14} /> {fmt(ch.mo.commits)} commits this month · representative highlights from your 3 most active public repositories. Diffs of 10,000+ changed lines are excluded from highlights so bulk changes do not dominate the story; they still count in GitHub totals.</p>
     </div>
   );
 }

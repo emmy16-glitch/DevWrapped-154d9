@@ -18,7 +18,7 @@ export const STAT_LABELS: Record<StatKey, string> = { contributions: "Contributi
 type Palette = { sky: [string, string]; hills: [string, string]; panel: string; ink: string; sub: string; accent: string; tile: string; deco: "sun" | "moon" | "city" | "pines" | "sunset" };
 const PALETTES: Record<Theme, Palette> = {
   classic: { sky: ["#2a86f2", "#a8dcff"], hills: ["#3fbf4e", "#238a3b"], panel: "rgba(255,255,255,.88)", ink: "#2a1457", sub: "#6b52a8", accent: "#ff2f9c", tile: "rgba(237,230,255,.95)", deco: "sun" },
-  night: { sky: ["#0c0f3a", "#3b2a8c"], hills: ["#2c2f7a", "#171a4d"], panel: "rgba(20,18,64,.82)", ink: "#f4f0ff", sub: "#b9acff", accent: "#ffd34d", tile: "rgba(255,255,255,.1)", deco: "moon" },
+  night: { sky: ["#080b27", "#29205f"], hills: ["#25285f", "#111638"], panel: "rgba(9,12,38,.97)", ink: "#ffffff", sub: "#e1dcff", accent: "#ffe06b", tile: "rgba(255,255,255,.18)", deco: "moon" },
   cyber: { sky: ["#12002e", "#3a0a6b"], hills: ["#0a2a4a", "#061a33"], panel: "rgba(10,6,38,.82)", ink: "#e9fbff", sub: "#7ff0ff", accent: "#ff3df0", tile: "rgba(0,240,255,.1)", deco: "city" },
   forest: { sky: ["#bfe9c9", "#f2fbd6"], hills: ["#2e8b57", "#14532d"], panel: "rgba(250,255,244,.9)", ink: "#12361f", sub: "#3f7a53", accent: "#e8892b", tile: "rgba(214,240,205,.95)", deco: "pines" },
   sunset: { sky: ["#ff7a59", "#ffd28a"], hills: ["#8e3a8f", "#4b1f6b"], panel: "rgba(255,246,236,.9)", ink: "#4a1a4a", sub: "#9a4d7a", accent: "#d6246e", tile: "rgba(255,226,200,.95)", deco: "sunset" },
@@ -123,14 +123,35 @@ function tiles(c: Ctx, items: { value: string; label: string }[], x: number, y: 
 function chips(c: Ctx, labels: string[], x: number, y: number, w: number, size: number, p: Palette, maxRows = 3) {
   font(c, size, 700);
   let cx = x, cy = y, row = 1;
-  for (const l of labels) {
-    const cw = c.measureText(l).width + size * 1.1;
-    if (cx + cw > x + w) { row++; if (row > maxRows) break; cx = x; cy += size * 2; }
+  for (const raw of labels) {
+    const label = fit(c, raw, Math.max(36, w - size * 1.1), size, 700, Math.max(12, Math.round(size * 0.62)));
+    const cw = Math.min(w, c.measureText(label).width + size * 1.1);
+    if (cx > x && cx + cw > x + w) { row++; if (row > maxRows) break; cx = x; cy += size * 2; }
     c.fillStyle = p.tile; rr(c, cx, cy, cw, size * 1.6, size * 0.8); c.fill();
-    c.fillStyle = p.ink; c.textBaseline = "middle"; c.fillText(l, cx + size * 0.55, cy + size * 0.82); c.textBaseline = "alphabetic";
+    c.fillStyle = p.ink; c.textBaseline = "middle"; c.fillText(label, cx + size * 0.55, cy + size * 0.82); c.textBaseline = "alphabetic";
     cx += cw + size * 0.4;
   }
   return cy + size * 1.6;
+}
+
+function wrapLines(c: Ctx, text: string, maxW: number, size: number, weight: number, maxLines: number) {
+  font(c, size, weight);
+  const lines: string[] = [];
+  let line = "";
+  for (const word of text.split(/\s+/)) {
+    const next = line ? `${line} ${word}` : word;
+    if (line && c.measureText(next).width > maxW) { lines.push(line); line = word; }
+    else line = next;
+    if (lines.length === maxLines) break;
+  }
+  if (line && lines.length < maxLines) lines.push(line);
+  if (lines.length === maxLines && text.split(/\s+/).length > lines.join(" ").split(/\s+/).length) lines[maxLines - 1] = fit(c, `${lines[maxLines - 1]}…`, maxW, size, weight, Math.round(size * 0.7));
+  return lines;
+}
+
+function cardDate(value: string) {
+  const date = new Date(`${String(value).slice(0, 10)}T00:00:00Z`);
+  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(date);
 }
 
 export function drawCard(canvas: HTMLCanvasElement, r: Report, o: CardOptions) {
@@ -157,10 +178,11 @@ export function drawCard(canvas: HTMLCanvasElement, r: Report, o: CardOptions) {
   c.textAlign = "left"; c.strokeText("2026", yx, by); c.fillText("2026", yx, by);
 
   const handle = `@${r.user.login}`;
-  const arch = archetype(r).name as string;
+  const arch = (archetype(r).name as string).replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
   let top: number;
   const colX = land ? pad : pad;
   const colW = land ? w * 0.3 : w - pad * 2;
+  let px: number, pw: number, py: number, ph: number;
   if (land) {
     const cx = pad + colW / 2;
     let y = by + 110 * s;
@@ -169,7 +191,7 @@ export function drawCard(canvas: HTMLCanvasElement, r: Report, o: CardOptions) {
     if (o.showName) { font(c, 40, 800); c.fillStyle = "#fff"; c.fillText(fit(c, handle, colW, 40, 800, 22), cx, y); y += 40; font(c, 24, 600); c.fillText(fit(c, arch, colW, 24, 600, 16), cx, y); }
     c.textAlign = "left";
     top = pad;
-    var px = w * 0.38, pw = w - px - pad, py = pad, ph = h - pad * 2; // eslint-disable-line no-var
+    px = w * 0.38; pw = w - px - pad; py = pad; ph = h - pad * 2;
   } else {
     let y = by + 40 * s;
     const ar = (o.format === "story" ? 120 : 92) * 1;
@@ -182,7 +204,7 @@ export function drawCard(canvas: HTMLCanvasElement, r: Report, o: CardOptions) {
       c.fillStyle = "#2a1457"; c.fillText(label, w / 2, y + 48 * s); c.textAlign = "left";
       y += 70 * s + 20;
     }
-    top = y; var px = pad, pw = w - pad * 2, py = top, ph = h - top - (o.format === "story" ? 190 : 130); // eslint-disable-line no-var
+    top = y; px = pad; pw = w - pad * 2; py = top; ph = h - top - (o.format === "story" ? 190 : 130);
   }
   void colX; void top;
 
@@ -199,15 +221,24 @@ export function drawCard(canvas: HTMLCanvasElement, r: Report, o: CardOptions) {
   const heading = (t: string) => { c.fillStyle = p.sub; font(c, land ? 22 : 30, 800); c.fillText(t.toUpperCase(), ix, y); y += land ? 22 : 38; };
 
   if (o.kind === "summary") {
-    c.fillStyle = p.ink; font(c, land ? 40 : 66, 800); c.fillText(fit(c, arch, iw, land ? 40 : 66, 800, 30), ix, y + (land ? 8 : 20)); y += land ? 32 : 62;
-    c.fillStyle = p.sub; font(c, land ? 20 : 28, 600); c.fillText(`Contributions through ${r.asOf}${r.sample ? " · FICTIONAL DEMO" : ""}`, ix, y + 10); y += land ? 30 : 56;
-    if (picked.length) y = tiles(c, picked.slice(0, land ? 4 : 6), ix, y, iw, land ? 4 : 3, land ? 104 : o.format === "story" ? 190 : 112, 16, p, vs) + 28;
+    if (land) heading("2026 at a glance");
+    else { c.fillStyle = p.ink; font(c, 66, 800); c.fillText(fit(c, arch, iw, 66, 800, 30), ix, y + 20); y += 62; }
+    c.fillStyle = p.sub; font(c, land ? 20 : 28, 600); c.fillText(`Contributions through ${cardDate(r.asOf)}${r.sample ? " · FICTIONAL DEMO" : ""}`, ix, y + 10); y += land ? 30 : 56;
+    if (picked.length) y = tiles(c, picked.slice(0, land ? 4 : 6), ix, y, iw, land ? 4 : 3, land ? 104 : o.format === "story" ? 170 : 112, 16, p, vs) + 24;
     else { c.fillStyle = p.sub; font(c, 26, 600); c.fillText("Select statistics to show them here.", ix, y + 30); y += 70; }
-    if (r.languages.length && r.visibility?.skills !== false) { heading("Top languages"); chips(c, r.languages.slice(0, 5).map(([n]) => n), ix, y - 8, iw, land ? 20 : 30, p, 2); }
+    if (r.languages.length && r.visibility?.skills !== false) { heading("Top languages"); y = chips(c, r.languages.slice(0, 5).map(([n]) => n), ix, y - 8, iw, land ? 20 : 30, p, 2) + 24; }
     if (o.format === "story") {
-      const bY = py + ph - 64, bH = 200, bw = iw / 12, mx = Math.max(1, ...r.monthly.map((m) => m.total));
-      c.fillStyle = p.sub; font(c, 26, 800); c.fillText("CONTRIBUTIONS BY MONTH", ix, bY - bH - 30);
-      r.monthly.forEach((m, i) => { const bh = Math.max(5, (m.total / mx) * bH); c.fillStyle = m.available ? p.accent : p.tile; rr(c, ix + i * bw + 4, bY - bh, bw - 8, bh, 8); c.fill(); c.fillStyle = p.sub; c.textAlign = "center"; font(c, 22, 700); c.fillText(SHORT[i][0], ix + i * bw + bw / 2, bY + 30); c.textAlign = "left"; });
+      const bY = py + ph - 64, bH = 190, bw = iw / 12, mx = Math.max(1, ...r.monthly.map((m) => m.total));
+      const chartTitleY = bY - bH - 30;
+      const storyText = r.ai?.story || `${r.stats.total.toLocaleString("en-US")} contributions across ${r.stats.active.toLocaleString("en-US")} active days in the public GitHub record.`;
+      if (y + 112 < chartTitleY) {
+        c.fillStyle = p.sub; font(c, 26, 800); c.fillText("THE YEAR IN A SENTENCE", ix, y + 24);
+        const lines = wrapLines(c, storyText, iw, 30, 600, 3);
+        c.fillStyle = p.ink; font(c, 30, 600);
+        lines.forEach((line, i) => c.fillText(line, ix, y + 68 + i * 40));
+      }
+      c.fillStyle = p.sub; font(c, 26, 800); c.fillText("CONTRIBUTIONS BY MONTH", ix, chartTitleY);
+      r.monthly.forEach((m, i) => { const bh = Math.max(5, (m.total / mx) * bH); c.fillStyle = m.available ? p.accent : p.tile; rr(c, ix + i * bw + 4, bY - bh, bw - 8, bh, 8); c.fill(); c.fillStyle = p.sub; c.textAlign = "center"; font(c, 20, 700); c.fillText(SHORT[i], ix + i * bw + bw / 2, bY + 30); c.textAlign = "left"; });
     }
   } else if (o.kind === "stats") {
     heading("Developer statistics");
@@ -244,16 +275,14 @@ export function drawCard(canvas: HTMLCanvasElement, r: Report, o: CardOptions) {
     });
     if (!hl.length) { c.fillStyle = p.sub; font(c, 28, 600); c.fillText("No recorded activity yet.", ix, y + 30); }
     const barsY = py + ph - (land ? 36 : 56), barH = land ? 80 : 150, bw = iw / 12, max = Math.max(1, ...r.monthly.map((m) => m.total));
-    r.monthly.forEach((m, i) => { const bh = Math.max(4, (m.total / max) * barH); c.fillStyle = m.available ? p.accent : p.tile; rr(c, ix + i * bw + 4, barsY - bh, bw - 8, bh, 6); c.fill(); c.fillStyle = p.sub; c.textAlign = "center"; font(c, land ? 12 : 18, 700); c.fillText(SHORT[i][0], ix + i * bw + bw / 2, barsY + (land ? 16 : 24)); c.textAlign = "left"; });
+    r.monthly.forEach((m, i) => { const bh = Math.max(4, (m.total / max) * barH); c.fillStyle = m.available ? p.accent : p.tile; rr(c, ix + i * bw + 4, barsY - bh, bw - 8, bh, 6); c.fill(); c.fillStyle = p.sub; c.textAlign = "center"; font(c, land ? 12 : 18, 700); c.fillText(SHORT[i], ix + i * bw + bw / 2, barsY + (land ? 16 : 24)); c.textAlign = "left"; });
   }
 
-  // Footer
+  // Keep the exported card footer brand-only; never print a Netlify subdomain.
   c.textAlign = land ? "left" : "center";
   c.fillStyle = "#fff"; font(c, land ? 20 : 28, 700);
   const fx = land ? pad : w / 2;
   const fy = h - (land ? 40 : 56);
-  const foot = r.sample ? "FICTIONAL DEMO · DevWrapped 2026" : "DevWrapped 2026 · from public GitHub data";
-  if (!land) { c.fillText(foot, fx, fy); font(c, 22, 600); c.fillStyle = "rgba(255,255,255,.9)"; c.fillText(fit(c, o.url.replace(/^https?:\/\//, ""), w - pad * 2, 22, 600, 14), fx, fy + 36); }
-  else { c.fillText(fit(c, foot, w * 0.32, 20, 700, 12), fx, fy); font(c, 16, 600); c.fillText(fit(c, o.url.replace(/^https?:\/\//, ""), w * 0.32, 16, 600, 11), fx, fy + 24); }
+  c.fillText("DevWrapped", fx, fy);
   c.textAlign = "left";
 }

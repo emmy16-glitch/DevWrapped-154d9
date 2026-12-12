@@ -15,17 +15,15 @@ import type { Report, Screen, StageEvent } from "./types";
 const STAGE_DONE: Record<string, number> = { connect: 1, discover: 2, activity: 3, signals: 4, journey: 5, prepare: 5 };
 const blankAnalysis = (login: string, mode: AnalysisState["mode"]): AnalysisState => ({ login, mode, user: null, repos: [], total: 0, done: 0, error: null, finished: false });
 
-function defaultMonth(r: Report) {
-  let best = 0;
-  r.monthly.forEach((m, i) => { if (m.available && m.total > 0) best = i; });
-  return best;
-}
+// Every new journey starts at January. Returning from a chapter still preserves
+// the month the visitor was exploring through the parent screen state.
+function defaultMonth() { return 0; }
 
 export default function DevWrapped({ initialReport, publicMode = false, loadError = null }: { initialReport?: Report; publicMode?: boolean; loadError?: string | null }) {
   const router = useRouter();
   const [screen, setScreen] = useState<Screen>(publicMode ? "overview" : "welcome");
   const [report, setReport] = useState<Report | null>(initialReport ?? null);
-  const [month, setMonth] = useState(initialReport ? defaultMonth(initialReport) : 0);
+  const [month, setMonth] = useState(0);
   const [me, setMe] = useState<Me | null>(null);
   const [notice, setNotice] = useState<string | null>(loadError);
   const [analysis, setAnalysis] = useState<AnalysisState | null>(null);
@@ -40,15 +38,36 @@ export default function DevWrapped({ initialReport, publicMode = false, loadErro
   const navigate = useCallback((s: Screen, m?: number) => {
     setScreen(s);
     if (m !== undefined) setMonth(m);
-    window.history.pushState({ dw: true, screen: s, month: m }, "");
+    const url = new URL(window.location.href);
+    if (publicMode && report?.shareId) {
+      if (s === "chapter" && m !== undefined) {
+        url.searchParams.set("view", "chapter");
+        url.searchParams.set("month", String(m + 1));
+      } else if (s === "map") {
+        url.searchParams.set("view", "map");
+        url.searchParams.delete("month");
+      } else {
+        url.searchParams.delete("view");
+        url.searchParams.delete("month");
+      }
+    }
+    window.history.pushState({ dw: true, screen: s, month: m }, "", url.toString());
     if (s !== "map") window.scrollTo({ top: 0, behavior: "auto" });
-  }, []);
+  }, [publicMode, report?.shareId]);
 
   // Session + OAuth return handling + browser history.
   useEffect(() => {
     if (mounted.current) return;
     mounted.current = true;
-    window.history.replaceState({ dw: true, screen: publicMode ? "overview" : "welcome" }, "");
+    const initialQuery = new URLSearchParams(location.search);
+    const rawMonth = Number(initialQuery.get("month"));
+    const validDeepMonth = Number.isInteger(rawMonth) && rawMonth >= 1 && rawMonth <= 12;
+    const deepMonth = validDeepMonth ? rawMonth - 1 : 0;
+    const requestedView = initialQuery.get("view");
+    const deepScreen: Screen = publicMode && requestedView === "map" ? "map" : publicMode && requestedView === "chapter" && validDeepMonth ? "chapter" : publicMode ? "overview" : "welcome";
+    setScreen(deepScreen);
+    setMonth(deepMonth);
+    window.history.replaceState({ dw: true, screen: deepScreen, month: deepMonth }, "", `${location.pathname}${location.search}`);
     fetch("/api/auth/me", { cache: "no-store" })
       .then((r) => r.json())
       .then((d) => setMe({
@@ -60,7 +79,7 @@ export default function DevWrapped({ initialReport, publicMode = false, loadErro
         callbackUrl: d.callbackUrl ?? undefined,
       }))
       .catch(() => setMe({ login: null, oauthConfigured: false, publicLookupConfigured: false }));
-    const q = new URLSearchParams(location.search);
+    const q = initialQuery;
     const err = q.get("error");
     if (err === "oauth") setNotice("GitHub sign-in did not complete. Please try again, or paste a public profile URL instead.");
     if (err === "oauth-config") setNotice("GitHub sign-in needs setup in Netlify. Add GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET and a 32+ character SESSION_SECRET under Site configuration → Environment variables, then redeploy. See docs/NETLIFY_GITHUB_OAUTH_SETUP.md in the GitHub repository.");
@@ -83,7 +102,7 @@ export default function DevWrapped({ initialReport, publicMode = false, loadErro
 
   const finishRun = (r: Report) => {
     setReport(r);
-    setMonth(defaultMonth(r));
+    setMonth(defaultMonth());
     setAnalysis((a) => (a ? { ...a, done: 6, finished: true } : a));
     timers.current.push(setTimeout(() => { setScreen("reveal"); window.history.replaceState({ dw: true, screen: "reveal" }, ""); }, 900));
   };
@@ -112,15 +131,14 @@ export default function DevWrapped({ initialReport, publicMode = false, loadErro
     clearRun();
     lastReq.current = null;
     const r = sample() as unknown as Report;
-    setAnalysis(blankAnalysis("demo-builder", "demo"));
-    navigate("analysis");
-    const plan: [number, (a: AnalysisState) => AnalysisState][] = [
-      [350, (a) => ({ ...a, done: 1, user: r.user })],
-      [800, (a) => ({ ...a, done: 2, total: r.repos.length, repos: r.repos.map((x) => ({ name: x.name, description: x.description, language: x.language, stars: x.stars, visibility: "public" })) })],
-      [1300, (a) => ({ ...a, done: 3 })], [1700, (a) => ({ ...a, done: 4 })], [2100, (a) => ({ ...a, done: 5 })],
-    ];
-    plan.forEach(([t, fn]) => timers.current.push(setTimeout(() => setAnalysis((a) => (a ? fn(a) : a)), t)));
-    timers.current.push(setTimeout(() => finishRun(r), 2500));
+    setAnalysis(null);
+    setReport(r);
+    setMonth(0);
+    setRepoName(null);
+    setStory(false);
+    setScreen("reveal");
+    window.history.pushState({ dw: true, screen: "reveal", month: 0 }, "");
+    window.scrollTo({ top: 0, behavior: "auto" });
   };
 
   const retry = () => { if (lastReq.current) void run(lastReq.current.body, lastReq.current.mode, lastReq.current.login); else runDemo(); };

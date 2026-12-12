@@ -3,6 +3,12 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNod
 
 export const fmt = (n: number | null | undefined) => (n === null || n === undefined ? "—" : Number(n).toLocaleString("en-US"));
 export const compact = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, "")}k` : String(n));
+export const dateLabel = (value: string | null | undefined) => {
+  if (!value) return "Date unavailable";
+  const day = value.slice(0, 10);
+  const parsed = new Date(`${day}T00:00:00Z`);
+  return Number.isNaN(parsed.getTime()) ? value : new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(parsed);
+};
 export const prefersReducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 const subscribeToMotionPreference = (onChange: () => void) => {

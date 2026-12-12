@@ -28,7 +28,9 @@ export function Welcome({ me, error, onConnectedStart, onPublicStart, onDemo, on
       setProblem("GitHub sign-in needs one-time setup. Follow the setup instructions below, then redeploy the site.");
       return;
     }
-    window.location.href = "/api/auth/login";
+    // OAuth requires a full-page redirect through the server endpoint.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign("/api/auth/login");
   };
 
   const needConsent = () => { setProblem("Please tick the AI-analysis consent box first. It explains exactly what is shared."); return false; };
@@ -70,13 +72,13 @@ export function Welcome({ me, error, onConnectedStart, onPublicStart, onDemo, on
               <GitHubMark size={30} /> Start my 2026 Wrapped
             </button>
           ) : (
-            <button type="button" className="btn btn-pink btn-xl" onClick={connectGitHub}><GitHubMark size={30} /> Connect GitHub</button>
+            <button type="button" className="btn btn-pink btn-xl" onClick={connectGitHub} disabled={me?.oauthConfigured === false}><GitHubMark size={30} /> {me?.oauthConfigured === false ? "GitHub setup required" : "Connect GitHub"}</button>
           )}
           {me?.login && <button type="button" className="link-btn" onClick={onLogout}>Not you? Disconnect</button>}
 
           {me && !me.login && me.oauthConfigured === false && (
-            <section className="oauth-setup" aria-live="polite">
-              <b>GitHub connection needs one-time setup</b>
+            <details className="oauth-setup" aria-live="polite">
+              <summary><b>GitHub connection needs one-time setup</b></summary>
               <p>Create a GitHub OAuth App, then add its Client ID, Client Secret and a 32+ character SESSION_SECRET to your Netlify environment variables.</p>
               <a href="https://github.com/settings/developers" target="_blank" rel="noreferrer">Open GitHub Developer Settings ↗</a>
               {me.callbackUrl && <details>
@@ -86,10 +88,15 @@ export function Welcome({ me, error, onConnectedStart, onPublicStart, onDemo, on
                 <small>In Netlify → Site configuration → Environment variables, add GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET and SESSION_SECRET. Save, then redeploy.</small>
                 <a href="https://app.netlify.com/" target="_blank" rel="noreferrer">Open Netlify ↗</a>
               </details>}
-            </section>
+            </details>
           )}
 
           <div className="or-line" role="separator"><span>or</span></div>
+
+          <label className="consent">
+            <input type="checkbox" checked={consent} onChange={(e) => { setConsent(e.target.checked); setProblem(null); }} />
+            <span>I agree to AI analysis of the selected profile&apos;s contribution <em>summary</em> and <em>public</em> repository metadata. Tokens, private repositories and source code are never sent to the AI.</span>
+          </label>
 
           <form className="lookup" onSubmit={submit} noValidate>
             <label htmlFor="profile" className="pill-label">Paste GitHub Profile URL</label>
@@ -101,17 +108,12 @@ export function Welcome({ me, error, onConnectedStart, onPublicStart, onDemo, on
             </div>
           </form>
 
-          <label className="consent">
-            <input type="checkbox" checked={consent} onChange={(e) => { setConsent(e.target.checked); setProblem(null); }} />
-            <span>I agree to AI analysis of my contribution <em>summary</em> and <em>public</em> repository metadata. Tokens, private repositories and source code are never sent to the AI.</span>
-          </label>
-
           {shown && <p className="alert" role="alert">{shown}</p>}
 
           <p className="note" id="lookup-note">
             {me?.publicLookupConfigured === false
               ? <>Public-profile URL lookup needs an optional server-side <code>GITHUB_TOKEN</code>. Connect your own GitHub account for your full personal activity.</>
-              : <>Analyze public repos instantly, or connect for the full experience. Public lookup <b>cannot</b> see private repositories or account data.</>}
+              : <>Public profile analysis usually takes around 30 seconds. It can take longer when GitHub is busy. Public lookup <b>cannot</b> see private repositories or account data.</>}
           </p>
 
           <details className="privacy">
@@ -143,9 +145,7 @@ const ICON_TONES = ["purple", "orange", "blue", "pink", "teal"];
 export function Analysis({ state, onRetry, onBack }: { state: AnalysisState; onRetry: () => void; onBack: () => void }) {
   const [help, setHelp] = useState(false);
   const { done, repos, error, user } = state;
-  const pill = (from: number, to: number) => (done >= to ? "done" : done >= from ? "active" : "wait");
-  const p1 = pill(0, 2), p2 = pill(2, 4), p3 = pill(4, 6);
-  const current = error ? "Stopped" : done >= 6 ? "Ready" : STAGES[Math.min(done, 5)];
+  const current = error ? "Stopped" : done >= 6 ? "Ready" : state.mode === "public" && done === 0 ? "Looking up public GitHub profile" : STAGES[Math.min(done, 5)];
   const statusLine = error ? "Something went wrong" : state.finished ? "Your journey is ready" : `${current}…`;
   const identity = state.mode === "oauth" ? "Connected to GitHub" : state.mode === "demo" ? "Fictional demo" : "Public profile lookup";
 
@@ -169,15 +169,6 @@ export function Analysis({ state, onRetry, onBack }: { state: AnalysisState; onR
           <span className="status-dot" aria-hidden="true"><Icon name={user ? "check" : "hourglass"} size={18} /></span>
         </div>
 
-        <ol className="stage-pills">
-          {[["layers", "Discovering repositories", p1], ["chart", "Analyzing 2026 activity", p2], ["map", "Building your journey", p3]].map(([icon, label, st]) => (
-            <li key={label} className={`stage-pill ${st}`} aria-current={st === "active" ? "step" : undefined}>
-              <span className="pill-ico"><Icon name={st === "done" ? "check" : icon as string} size={18} /></span>{label}
-              <span className="sr-only"> — {st === "done" ? "complete" : st === "active" ? "in progress" : "waiting"}</span>
-            </li>
-          ))}
-        </ol>
-
         <section className="glass repos-card" aria-labelledby="rd">
           <div className="repos-head"><h2 id="rd"><Icon name="layers" size={22} /> Repositories Discovered</h2><span className="count-pill">{repos.length ? `${state.total || repos.length} found` : "searching…"}</span></div>
           {repos.length > 0 ? (
@@ -185,8 +176,8 @@ export function Analysis({ state, onRetry, onBack }: { state: AnalysisState; onR
               {repos.slice(0, 8).map((r, i) => (
                 <li key={r.name} className="repo-row" style={{ animationDelay: `${i * 90}ms` }}>
                   <span className={`repo-ico tone-${ICON_TONES[i % 5]}`}><Icon name={["branch", "layers", "laptop", "chart", "rocket"][i % 5]} size={22} /></span>
-                  <span className="repo-main"><b>{r.name.split("/")[1] || r.name}</b><i className="vis">{r.visibility}</i><small>{r.description || "No description provided"}</small></span>
-                  <span className="repo-meta">{r.language && <span className="lang"><i style={{ background: LANG_COLORS[r.language] || "#8a7bd8" }} />{r.language}</span>}<span className="stars"><Icon name="star" size={15} fill /> {compact(r.stars)}</span></span>
+                  <span className="repo-main"><b>{r.name.split("/")[1] || r.name}</b><i className="vis">{r.visibility}</i><small>{r.description || "Public repository · description not supplied"}</small></span>
+                  <span className="repo-meta">{r.language && <span className="lang"><i style={{ background: LANG_COLORS[r.language] || "#8a7bd8" }} />{r.language}</span>}{r.stars > 0 && <span className="stars"><Icon name="star" size={15} fill /> {compact(r.stars)}</span>}</span>
                 </li>
               ))}
             </ul>
@@ -203,11 +194,7 @@ export function Analysis({ state, onRetry, onBack }: { state: AnalysisState; onR
         <section className="progress-panel" aria-live="polite">
           <div className="pp-top"><span className="spinner" aria-hidden="true" /><b>{statusLine}</b><span className="count-pill dark">{Math.min(done, 6)} / 6 steps</span></div>
           <div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={6} aria-valuenow={Math.min(done, 6)} aria-label="Analysis steps completed"><i style={{ width: `${(Math.min(done, 6) / 6) * 100}%` }} className={!error && done < 6 ? "pulse" : ""} /></div>
-          <ul className="pp-steps">
-            <li className={done >= 1 ? "ok" : ""}><Icon name={done >= 1 ? "check" : "hourglass"} size={16} /> GitHub connected</li>
-            <li className={done >= 2 ? "ok" : ""}><Icon name={done >= 2 ? "check" : "hourglass"} size={16} /> {done >= 2 ? `${state.total} repositories found` : "Finding repositories"}</li>
-            <li className={done >= 6 ? "ok" : ""}><Icon name={done >= 6 ? "check" : "hourglass"} size={16} /> {done >= 6 ? "Wrapped prepared" : "Processing activity"}</li>
-          </ul>
+          <p className="progress-note">Usually around 30 seconds. GitHub rate limits or large public profiles can take longer.</p>
           {error && (
             <div className="alert-box" role="alert"><p>{error}</p><div className="btn-row"><button type="button" className="btn btn-pink" onClick={onRetry}>Try again</button><button type="button" className="btn btn-ghost" onClick={onBack}>Back</button></div></div>
           )}

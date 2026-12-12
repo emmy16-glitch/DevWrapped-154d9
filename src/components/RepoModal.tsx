@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MONTHS, SHORT } from "../../lib/chapters.js";
 import type { KeyCommit, MonthRepo, Report, Repo } from "./types";
-import { Icon, compact, fmt } from "./ui";
+import { Icon, compact, dateLabel, fmt } from "./ui";
 
 export function RepoModal({ report, name, month, onClose }: { report: Report; name: string; month: number | null; onClose: () => void }) {
   const [closing, setClosing] = useState(false);
@@ -53,22 +53,22 @@ export function RepoModal({ report, name, month, onClose }: { report: Report; na
           <button type="button" ref={closeBtn} className="round-btn round-soft" onClick={close} aria-label="Close repository details"><Icon name="close" /></button>
         </header>
         <div className="rm-body">
-          <p className="rm-desc">{description || "This repository has no description."}</p>
+          <p className="rm-desc">{description || "The repository owner has not supplied a description."}</p>
           <div className="rm-chips">
             {language && <span className="tag">{language}</span>}
             {category && category !== "Other" && <span className="tag" title="Rule-based from public metadata">{category}</span>}
             {full?.relationship && <span className="tag">{full.relationship}</span>}
-            {stars !== null && <span className="tag">★ {compact(stars)} stars today</span>}
-            {full?.created && <span className="tag">Created {full.created}</span>}
-            {full?.pushed && <span className="tag">Last push {full.pushed}</span>}
+            {stars !== null && stars > 0 && <span className="tag">★ {compact(stars)} current stars</span>}
+            {full?.created && <span className="tag">Created {dateLabel(full.created)}</span>}
+            {full?.pushed && <span className="tag">Last push {dateLabel(full.pushed)}</span>}
           </div>
 
           {totals && (
             <section aria-label="2026 activity in this repository">
               <h3>Your 2026 activity here</h3>
               <div className="rm-stats">
-                <div><b>{fmt(totals.commits)}</b><small>Commits</small></div><div><b>{fmt(totals.pullRequests)}</b><small>Pull requests</small></div>
-                <div><b>{fmt(totals.issues)}</b><small>Issues</small></div><div><b>{fmt(totals.reviews)}</b><small>Reviews</small></div>
+                <div><b>{fmt(totals.commits)}</b><small>{totals.commits === 1 ? "Commit" : "Commits"}</small></div><div><b>{fmt(totals.pullRequests)}</b><small>{totals.pullRequests === 1 ? "Pull request" : "Pull requests"}</small></div>
+                <div><b>{fmt(totals.issues)}</b><small>{totals.issues === 1 ? "Issue" : "Issues"}</small></div><div><b>{fmt(totals.reviews)}</b><small>{totals.reviews === 1 ? "Review" : "Reviews"}</small></div>
               </div>
             </section>
           )}
@@ -78,7 +78,7 @@ export function RepoModal({ report, name, month, onClose }: { report: Report; na
             {hasMonthly ? (
               <>
                 <div className="rm-bars" role="img" aria-label={`Contributions to ${title} by month: ${perMonth.map((v, i) => `${SHORT[i]} ${v}`).join(", ")}`}>
-                  {perMonth.map((v, i) => <span key={i} className={i === month ? "sel" : ""}><i style={{ height: `${Math.max(v ? 8 : 3, (v / barMax) * 100)}%` }} title={`${MONTHS[i]}: ${v}`} /><small>{SHORT[i][0]}</small></span>)}
+                  {perMonth.map((v, i) => <span key={i} className={i === month ? "sel" : ""} title={`${MONTHS[i]}: ${fmt(v)} tracked contributions`}><b>{compact(v)}</b><i style={{ height: `${Math.max(v ? 8 : 3, (v / barMax) * 64)}px` }} /><small>{SHORT[i]}</small></span>)}
                 </div>
                 <p className="fine tight">Dated repository-level counts (top 25 repositories per month). Empty bars mean no recorded activity here.</p>
               </>
@@ -94,7 +94,7 @@ export function RepoModal({ report, name, month, onClose }: { report: Report; na
           <section aria-label="Key moments">
             <h3>Key moments</h3>
             {moments.length ? (
-              <ul className="rm-moments">{moments.slice(-5).map((c) => <li key={c.oid}><a href={c.url} target="_blank" rel="noopener noreferrer"><code>{c.oid.slice(0, 7)}</code><span><b>{c.message}</b><small>{c.date} · +{fmt(c.additions)} −{fmt(c.deletions)}</small></span></a></li>)}</ul>
+              <ul className="rm-moments">{moments.slice(-5).map((c) => <li key={c.oid}><a href={c.url} target="_blank" rel="noopener noreferrer"><code>{c.oid.slice(0, 7)}</code><span><b>{c.message}</b><small>{dateLabel(c.date)} · +{fmt(c.additions)} −{fmt(c.deletions)}</small></span></a></li>)}</ul>
             ) : <p className="empty light">No dated commit highlights were retrieved for this repository.</p>}
           </section>
         </div>

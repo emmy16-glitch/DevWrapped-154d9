@@ -13,7 +13,7 @@ export type Monthly = {
   month: number; available: boolean; total: number; activeDays: number; weeks: number[];
   busiest: { date: string; count: number } | null;
   commits: number | null; pullRequests: number | null; issues: number | null; reviews: number | null;
-  repos: MonthRepo[]; keyCommits: KeyCommit[]; repoDetail: boolean; commitDetail: boolean;
+  repos: MonthRepo[]; keyCommits: KeyCommit[]; bulkCommitsOmitted?: number; repoDetail: boolean; commitDetail: boolean;
 };
 export type Skill = { name: string; level: string; projects: number; evidence: { repo: string; url: string; signal: string }[] };
 export type Report = {

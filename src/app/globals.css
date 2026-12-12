@@ -581,3 +581,67 @@ a { color: inherit; }
   border-radius: 10px;
   font-size: 0.78rem;
 }
+[stdout cut: the last 4000 of 4970 bytes]
+sform: scale(calc(var(--activity-scale,1) * 1.06)); }
+.node.cur { transform: scale(calc(var(--activity-scale,1) * 1.12)); }
+.repo-activity { color: #4b2ba2; font-size: .72rem; font-weight: 800; white-space: nowrap; }
+.data-trust { display: flex; align-items: flex-start; gap: 9px; margin: 12px 0 0; padding: 11px 13px; color: #fff; background: rgba(25,55,135,.68); border: 1px solid rgba(255,255,255,.35); border-radius: 16px; font-size: .8rem; line-height: 1.45; }
+.data-trust .ico { flex: none; margin-top: 1px; }
+.progress-note { margin: 9px 0 0; color: #fff; font-size: .82rem; line-height: 1.4; }
+.quiet-month-card { display: flex; align-items: flex-start; gap: 14px; margin: 14px 0; padding: 18px; color: var(--ink); }
+.quiet-month-card > .ico { flex: none; color: #6b42d8; }
+.quiet-month-card p { margin: 5px 0 0; color: var(--ink2); }
+.month-scope { margin: 8px 0 0; color: #fff; font-size: .82rem; font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,.45); }
+.ch-nav { grid-template-columns: minmax(0,1fr) minmax(0,2fr); align-items: center; }
+.ch-nav .continue { grid-column: auto; order: 0; }
+.ch-progress { gap: 7px; }
+.chapter-progress-track { width: min(100%,420px); height: 8px; overflow: hidden; background: rgba(255,255,255,.35); border: 1px solid rgba(255,255,255,.5); border-radius: 99px; }
+.chapter-progress-track i { display: block; height: 100%; background: linear-gradient(90deg,#ffc83d,#ff4fae); border-radius: inherit; }
+.rm-bars { height: 116px; }
+.rm-bars span { gap: 2px; min-width: 0; }
+.rm-bars b { max-width: 100%; overflow: hidden; color: var(--ink); font-size: .55rem; line-height: 1; font-weight: 800; text-overflow: ellipsis; }
+.rm-bars small { font-size: .55rem; }
+.story-count { white-space: nowrap; }
+@media (max-width:560px) {
+  .stage { padding-bottom: calc(112px + env(safe-area-inset-bottom,0px)); }
+  .welcome-stage { padding-bottom: calc(112px + env(safe-area-inset-bottom,0px)); }
+  .welcome-top { padding-top: 10px; }
+  .tagline { margin-top: 8px; }
+  .welcome-spacer { flex-basis: 4px; min-height: 4px; }
+  .welcome-cta { gap: 7px; }
+  .map-dock { bottom: calc(88px + env(safe-area-inset-bottom,0px)); width: calc(100% - 16px); }
+  .hud-mid { gap: 5px; }
+  .hud-count { font-size: .64rem; }
+  .hud-dots { gap: 2px; }
+  .hud-dots i { width: 7px; height: 7px; border-width: 1px; }
+  .ar-body { grid-template-columns: 68px minmax(0,1fr); gap: 12px; align-items: start; }
+  .ar-art { width: 64px; height: 64px; border-radius: 18px; font-size: 1rem; }
+  .archetype h2 { font-size: clamp(1.35rem,6vw,1.8rem); line-height: 1.08; text-transform: capitalize; overflow-wrap: anywhere; }
+  .archetype p { font-size: .84rem; line-height: 1.45; overflow-wrap: anywhere; }
+  .repo-meta { max-width: 42%; }
+  .repo-activity { font-size: .65rem; white-space: normal; text-align: right; }
+  .ch-nav { grid-template-columns: minmax(0,.9fr) minmax(0,1.6fr); gap: 8px; }
+  .ch-nav .sign { min-width: 0; padding-inline: 7px; font-size: .76rem; }
+  .ch-nav .continue { min-width: 0; padding-inline: 10px; font-size: .9rem; }
+  .rm-bars { gap: 2px; padding: 7px 5px; }
+  .rm-bars b, .rm-bars small { font-size: .48rem; }
+  .data-trust { font-size: .76rem; }
+}
+@media (max-width:380px) {
+  .hud-count { display: none; }
+  .ar-body { grid-template-columns: 58px minmax(0,1fr); gap: 10px; }
+  .ar-art { width: 56px; height: 56px; }
+  .repo-activity { font-size: .6rem; }
+}
+.reveal-stage { padding-bottom: calc(84px + env(safe-area-inset-bottom,0px)); }
+.gift { margin-inline: auto; transform: translateX(0); }
+.gift::before { left: -4px; right: -4px; transform: rotate(-3deg); }
+.mf.orbit { opacity: .58; border-style: dashed; box-shadow: none; pointer-events: none; }
+.oauth-setup { padding: 8px 12px; }
+.oauth-setup > summary { cursor: pointer; font-size: .82rem; }
+.oauth-setup > p { margin: 7px 0; font-size: .78rem; }
+.archetype h2 { text-transform: capitalize; }
+.data-trust { text-wrap: pretty; }
+@media (max-width:560px) {
+  .preview-frame canvas { max-height: 52dvh; }
+}

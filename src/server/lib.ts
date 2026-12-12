@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 // Typed facades over the framework-agnostic JS modules in /lib (shared with the node:test suite).
 import { getReport as rawGetReport } from "../../lib/github.js";
 import { enrich as rawEnrich } from "../../lib/intelligence.js";

@@ -1,14 +1,25 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { MONTHS, SHORT, monthState } from "../../lib/chapters.js";
 import type { Report } from "./types";
 import { Cloud, FloatChip, Icon, IconButton, Logo, fmt, prefersReducedMotion } from "./ui";
 
 const XS = [33, 67, 33, 68, 31, 66, 30, 66, 34, 66, 38, 52];
-const Y0 = 92, Y1 = 7, ASPECT = 3.3;
-const pts = XS.map((x, m) => ({ x, y: Y0 - ((Y0 - Y1) * m) / 11 }));
-const seg = (a: number) => {
-  const p = pts[a], q = pts[a + 1], mx = (p.x + q.x) / 2;
+const Y0 = 94, Y1 = 6, ASPECT = 3.8;
+function buildPoints(quietPrefix: number) {
+  const quietSpan = quietPrefix >= 3 ? Math.min(30, Math.max(18, quietPrefix * 5.2)) : 0;
+  const activeStart = Y0 - quietSpan;
+  return XS.map((x, m) => {
+    const y = quietPrefix >= 3 && m <= quietPrefix
+      ? Y0 - (quietSpan * m) / quietPrefix
+      : quietPrefix >= 3
+        ? activeStart - ((activeStart - Y1) * (m - quietPrefix)) / (11 - quietPrefix)
+        : Y0 - ((Y0 - Y1) * m) / 11;
+    return { x, y };
+  });
+}
+const seg = (points: { x: number; y: number }[], a: number) => {
+  const p = points[a], q = points[a + 1], mx = (p.x + q.x) / 2;
   return `M${p.x} ${p.y * ASPECT} C${mx} ${p.y * ASPECT} ${mx} ${q.y * ASPECT} ${q.x} ${q.y * ASPECT}`;
 };
 
@@ -22,12 +33,17 @@ export function JourneyMap({ report, month, onActive, onOpen, onBack, onShare }:
   const curRef = useRef(month);
   const lockUntil = useRef(0);
   const states = useMemo(() => MONTHS.map((_: string, m: number) => monthState(report, m) as "active" | "empty" | "future"), [report]);
+  const firstActive = states.findIndex((state) => state === "active");
+  const quietPrefix = firstActive >= 3 ? Math.min(firstActive, 5) : 0;
+  const pts = useMemo(() => buildPoints(quietPrefix), [quietPrefix]);
+  const maxActivity = Math.max(1, ...report.monthly.map((item) => item.total));
+  const asOfShort = report.asOf ? new Date(`${report.asOf.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "";
 
   const nodeTop = useCallback((m: number) => {
     const el = scene.current;
     if (!el) return 0;
     return el.getBoundingClientRect().top + window.scrollY + (pts[m].y / 100) * el.offsetHeight;
-  }, []);
+  }, [pts]);
 
   const goTo = useCallback((m: number, smooth = true) => {
     const top = nodeTop(m) - window.innerHeight * 0.52;
@@ -80,7 +96,7 @@ export function JourneyMap({ report, month, onActive, onOpen, onBack, onShare }:
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });
     return () => { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); cancelAnimationFrame(raf); clearTimeout(timer); };
-  }, []);
+  }, [pts]);
 
   useEffect(() => { onActive(cur); }, [cur, onActive]);
   useEffect(() => {
@@ -101,6 +117,7 @@ export function JourneyMap({ report, month, onActive, onOpen, onBack, onShare }:
           <Logo small />
           <div className="hud-progress" aria-label={`${doneCount} of 12 months with activity`}>
             <span className="hud-title">Your 2026 Journey</span>
+            <span className="hud-count">{doneCount}/12 active</span>
             <span className="hud-dots">{states.map((s: string, m: number) => <i key={m} className={`${s} ${m === cur ? "cur" : ""}`} />)}</span>
           </div>
         </div>
@@ -133,12 +150,13 @@ export function JourneyMap({ report, month, onActive, onOpen, onBack, onShare }:
             {Array.from({ length: 14 }, (_, i) => <span key={i} className="petal" style={{ left: `${(i * 29) % 96}%`, top: `${(i * 53) % 96}%`, animationDelay: `${(i % 7) * -1.3}s` }} />)}
           </div>
 
+          {quietPrefix >= 3 && <span className="quiet-start-label" aria-hidden="true">Quiet start · Jan–{SHORT[quietPrefix - 1]}</span>}
           <svg className="path-svg" viewBox={`0 0 100 ${100 * ASPECT}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
             <defs><filter id="pg" x="-20%" y="-5%" width="140%" height="110%"><feGaussianBlur stdDeviation="1.4" /></filter></defs>
-            {pts.slice(0, 11).map((_, a) => <path key={`g${a}`} d={seg(a)} className={`p-glow ${states[a + 1] === "future" ? "dim" : ""}`} filter="url(#pg)" />)}
-            {pts.slice(0, 11).map((_, a) => <path key={`e${a}`} d={seg(a)} className="p-edge" />)}
-            {pts.slice(0, 11).map((_, a) => <path key={`r${a}`} d={seg(a)} className={`p-road ${states[a + 1] === "future" ? "dim" : ""}`} />)}
-            {pts.slice(0, 11).map((_, a) => states[a + 1] !== "future" && <path key={`f${a}`} d={seg(a)} className="p-flow" />)}
+            {pts.slice(0, 11).map((_, a) => <path key={`g${a}`} d={seg(pts, a)} className={`p-glow ${states[a + 1] === "future" ? "dim" : ""}`} filter="url(#pg)" />)}
+            {pts.slice(0, 11).map((_, a) => <path key={`e${a}`} d={seg(pts, a)} className="p-edge" />)}
+            {pts.slice(0, 11).map((_, a) => <path key={`r${a}`} d={seg(pts, a)} className={`p-road ${states[a + 1] === "future" ? "dim" : ""}`} />)}
+            {pts.slice(0, 11).map((_, a) => states[a + 1] !== "future" && <path key={`f${a}`} d={seg(pts, a)} className="p-flow" />)}
           </svg>
 
           <ol className="nodes">
@@ -146,9 +164,11 @@ export function JourneyMap({ report, month, onActive, onOpen, onBack, onShare }:
               const st = states[m];
               const on = m === cur;
               const total = report.monthly[m].total;
-              const label = `${name} 2026 — ${st === "future" ? "not reached yet" : st === "empty" ? "no recorded activity" : `${fmt(total)} contributions`}. Open chapter ${m + 1}.`;
+              const monthScope = m === 11 && asOfShort ? `, data through ${asOfShort}` : "";
+              const label = `${name} 2026${monthScope} — ${st === "future" ? "not reached yet" : st === "empty" ? "no recorded activity" : `${fmt(total)} contributions`}. Open chapter ${m + 1}.`;
+              const activityScale = st === "active" ? 0.82 + 0.46 * Math.sqrt(total / maxActivity) : 1;
               return (
-                <li key={name} style={{ left: `${pts[m].x}%`, top: `${pts[m].y}%` }}>
+                <li key={name} style={{ left: `${pts[m].x}%`, top: `${pts[m].y}%`, "--activity-scale": activityScale } as CSSProperties}>
                   <button type="button" className={`node ${st} ${on ? "cur" : ""}`} aria-label={label} aria-current={on ? "step" : undefined} onClick={() => onOpen(m)} onFocus={() => { lockUntil.current = Date.now() + 1100; curRef.current = m; setCur(m); }}>
                     {on && <span className="node-pin" aria-hidden="true"><Icon name="pin" size={30} fill /></span>}
                     {on && <span className="node-tip" aria-hidden="true">Tap to explore</span>}
@@ -166,7 +186,7 @@ export function JourneyMap({ report, month, onActive, onOpen, onBack, onShare }:
       </div>
 
       <div className="map-dock">
-        <span className="dock-text" title={`${MONTHS[cur]} 2026`}><Icon name={scrolling ? "map" : "pin"} size={18} />{scrolling ? "Scrolling through 2026…" : `${SHORT[cur]} · ${states[cur] === "future" ? "ahead" : states[cur] === "empty" ? "quiet" : fmt(mo.total)}`}</span>
+        <span className="dock-text" title={`${MONTHS[cur]} 2026${cur === 11 && asOfShort ? ` · through ${asOfShort}` : ""}`}><Icon name={scrolling ? "map" : "pin"} size={18} />{scrolling ? "Scrolling through 2026…" : `${SHORT[cur]} · ${cur === 11 && asOfShort ? `to ${asOfShort}` : states[cur] === "future" ? "ahead" : states[cur] === "empty" ? "quiet" : fmt(mo.total)}`}</span>
         <button type="button" className="dock-open" onClick={() => onOpen(cur)}>Open chapter <Icon name="arrow" size={16} /></button>
         <button type="button" className="dock-share" onClick={onShare} aria-label="Share your Wrapped"><Icon name="share" size={18} /></button>
       </div>

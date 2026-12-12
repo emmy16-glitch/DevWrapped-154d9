@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { archetype, timelineHighlights } from "../../lib/chapters.js";
 import { slides } from "../../lib/story-data.js";
 import type { Report } from "./types";
-import { Avatar, Cloud, Counter, FloatChip, GitHubMark, Icon, IconButton, Logo, compact, fmt, useReveal } from "./ui";
+import { Avatar, Cloud, Counter, FloatChip, GitHubMark, Icon, IconButton, Logo, compact, dateLabel, fmt, useReveal } from "./ui";
 
 const LANG_COLORS: Record<string, string> = { TypeScript: "#3178c6", JavaScript: "#f1c40f", Python: "#3fa34d", Rust: "#b7410e", Go: "#00add8", Java: "#e76f00", Ruby: "#cc342d", PHP: "#777bb3", Swift: "#f05138", Kotlin: "#a97bff", HTML: "#e34c26", CSS: "#7b3fe4" };
 const TL_ICONS = ["sparkle", "bolt", "branch", "star"];
@@ -18,6 +18,7 @@ export function Overview({ report, publicMode, isOwner, onBack, onJourney, onSha
   const highlights = timelineHighlights(report) as { month: number; short: string; note: string }[];
   const featured = [...report.repos].sort((a, b) => b.activity - a.activity).slice(0, 3);
   const arch = archetype(report) as { name: string; source: string; tags: string[] };
+  const archetypeCopy = report.ai?.story || `${fmt(report.stats.total)} recorded GitHub contributions across ${fmt(report.stats.active)} active days. ${report.languages[0]?.[0] ? `${report.languages[0][0]} is the most common primary repository language in this report. ` : ""}This describes visible GitHub activity, not skill level or work done elsewhere.`;
   const cardRef = useReveal<HTMLDivElement>();
   const tlRef = useReveal<HTMLDivElement>();
   const prRef = useReveal<HTMLDivElement>();
@@ -53,9 +54,10 @@ export function Overview({ report, publicMode, isOwner, onBack, onJourney, onSha
           <div className="stat"><span className="stat-ico tone-purple"><Icon name="branch" size={26} /></span><b><Counter value={report.stats.total} /></b><small>Contributions</small></div>
           <div className="stat"><span className="stat-ico tone-blue"><Icon name="layers" size={26} /></span><b>{projectsHidden ? "Hidden" : <Counter value={report.repos.length} />}</b><small>{projectsHidden ? "Projects hidden" : "Repositories"}</small></div>
           <div className="stat"><span className="stat-ico tone-orange"><Icon name="rocket" size={26} /></span><b><Counter value={report.counts.pullRequests} /></b><small>Pull requests</small></div>
-          <div className="stat"><span className="stat-ico tone-gold"><Icon name="star" size={26} fill /></span><b>{projectsHidden ? "Hidden" : <Counter value={stars} />}</b><small>{projectsHidden ? "Project stars hidden" : "Stars today*"}</small></div>
+          <div className="stat"><span className="stat-ico tone-gold"><Icon name="star" size={26} fill /></span><b>{projectsHidden ? "Hidden" : <Counter value={stars} />}</b><small>{projectsHidden ? "Project stars hidden" : "Current stars"}</small></div>
         </div>
-        <p className="fine">{projectsHidden ? "The owner chose not to share repository-level details in this public Wrapped." : "*Current stars on the listed repositories, not stars earned in 2026. Repositories are those created or contributed to in 2026."}</p>
+        <p className="fine">{projectsHidden ? "The owner chose not to share repository-level details in this public Wrapped." : "Current star totals across the included public repositories; these are not stars earned in 2026."}</p>
+        <p className="data-trust"><Icon name="lock" size={18} /> Annual contributions come from GitHub&apos;s contribution calendar. Project and technology details come from public repository metadata. AI wording is interpretation, not a verified metric.</p>
 
         <section className="timeline-card reveal-up" ref={tlRef} aria-labelledby="tl">
           <h2 id="tl"><Icon name="calendar" size={22} /> 2026 Timeline Highlights</h2>
@@ -76,8 +78,8 @@ export function Overview({ report, publicMode, isOwner, onBack, onJourney, onSha
                 <li key={r.name}>
                   <button type="button" className="repo-row as-button" onClick={() => onRepo(r.name)} aria-label={`Open details for ${r.name}`}>
                     <span className={`repo-ico tone-${["blue", "purple", "teal"][i % 3]}`}><Icon name={["rocket", "chart", "laptop"][i % 3]} size={22} /></span>
-                    <span className="repo-main"><b>{r.name.split("/")[1] || r.name}</b><i className="vis">public</i><small>{r.description || "No description provided"}</small></span>
-                    <span className="repo-meta">{r.language && <span className="lang"><i style={{ background: LANG_COLORS[r.language] || "#8a7bd8" }} />{r.language}</span>}<span className="stars"><Icon name="star" size={15} fill /> {compact(r.stars)}</span><Icon name="right" size={16} /></span>
+                    <span className="repo-main"><b>{r.name.split("/")[1] || r.name}</b><i className="vis">public</i><small>{r.description || `${fmt(r.activity)} recorded 2026 contributions · no repository description supplied`}</small></span>
+                    <span className="repo-meta">{r.language && <span className="lang"><i style={{ background: LANG_COLORS[r.language] || "#8a7bd8" }} />{r.language}</span>}<span className="repo-activity">{fmt(r.activity)} contributions</span>{r.stars > 0 && <span className="stars"><Icon name="star" size={15} fill /> {compact(r.stars)}</span>}<Icon name="right" size={16} /></span>
                   </button>
                 </li>
               ))}
@@ -92,7 +94,7 @@ export function Overview({ report, publicMode, isOwner, onBack, onJourney, onSha
             <div className="ar-art" aria-hidden="true"><span>&lt;/&gt;</span></div>
             <div>
               <h2 id="ar">{arch.name}</h2>
-              <p>{report.ai?.story || "A playful label derived from the shape of your public GitHub activity. It is a conversation starter, not a personality diagnosis."}</p>
+              <p>{archetypeCopy}</p>
               <div className="tags">{arch.tags.map((t) => <span key={t}>{t}</span>)}</div>
               <small className="provenance"><span className="prov prov-fact">Verified GitHub data</span>{report.ai ? <span className="prov prov-ai">AI interpretation</span> : <span className="prov prov-rule">Evidence-based label</span>}</small>
             </div>
@@ -104,7 +106,7 @@ export function Overview({ report, publicMode, isOwner, onBack, onJourney, onSha
         <div className="cta-stack">
           <button type="button" className="btn btn-pink btn-xl" onClick={onJourney}>Explore Full Journey <Icon name="arrow" size={24} /></button>
           <div className="btn-row">
-            <button type="button" className="btn btn-glass" onClick={onStory}><Icon name="book" size={20} /> Watch the 8-chapter story</button>
+            <button type="button" className="btn btn-glass" onClick={onStory}><Icon name="book" size={20} /> Watch the story recap</button>
             <button type="button" className="btn btn-glass" onClick={onShare}><Icon name="share" size={20} /> Share</button>
           </div>
         </div>
@@ -115,7 +117,7 @@ export function Overview({ report, publicMode, isOwner, onBack, onJourney, onSha
           <p>A detected technology is a signal, not proof of mastery. GitHub activity cannot represent work done elsewhere, and a contribution count does not prove someone authored a whole project.</p>
           {report.ai?.roadmap?.length ? <><b>AI-suggested next steps for 2027</b><ul>{report.ai.roadmap.map((x) => <li key={x}>{x}</li>)}</ul></> : null}
         </details>
-        <footer className="foot">DevWrapped 2026 · independent of GitHub · as of {report.asOf}</footer>
+        <footer className="foot">DevWrapped 2026 · independent of GitHub · data through {dateLabel(report.asOf)}</footer>
       </div>
     </div>
   );
@@ -150,7 +152,7 @@ export function Story({ report, onClose, onShare }: { report: Report; onClose: (
       onTouchEnd={(e) => { const dx = e.changedTouches[0].screenX - touch.current; if (Math.abs(dx) > 60) step(dx < 0 ? 1 : -1); }}>
       <div className="story-shell">
         <div className="story-top">
-          <div className="story-progress">{all.map((_, k) => <button key={k} type="button" className={k <= i ? "done" : ""} aria-label={`Go to chapter ${k + 1}`} aria-current={k === i ? "step" : undefined} onClick={() => setI(k)} />)}</div>
+          <div className="story-progress">{all.map((_, k) => <button key={k} type="button" className={k <= i ? "done" : ""} aria-label={`Go to slide ${k + 1}`} aria-current={k === i ? "step" : undefined} onClick={() => setI(k)} />)}</div>
           <IconButton icon="close" label="Close story" onClick={onClose} />
         </div>
         <section className="story-slide" data-tone={s.tone} key={i} aria-live="polite">
@@ -164,8 +166,8 @@ export function Story({ report, onClose, onShare }: { report: Report; onClose: (
           <div className="story-bottom"><span>{report.sample ? "FICTIONAL DEMO" : `@${report.user.login}`}</span><span>DEVWRAPPED / 2026</span></div>
         </section>
         <div className="story-controls">
-          <button type="button" className="round-btn round-blue" onClick={() => step(-1)} disabled={i === 0} aria-label="Previous chapter"><Icon name="left" /></button>
-          <span className="story-count">{i + 1} / {all.length} · swipe or use arrow keys</span>
+          <button type="button" className="round-btn round-blue" onClick={() => step(-1)} disabled={i === 0} aria-label="Previous slide"><Icon name="left" /></button>
+          <span className="story-count">Slide {i + 1} of {all.length}</span>
           <button type="button" className="btn btn-pink btn-sm" onClick={() => (last ? onShare() : step(1))}>{last ? "Share" : "Next"} <Icon name="arrow" size={18} /></button>
         </div>
       </div>
