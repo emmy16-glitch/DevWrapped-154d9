@@ -2,7 +2,7 @@
 
 > **This is the product specification and acceptance standard. The current implementation and runtime truth live in the source code and the operational guides in docs/. Read these materials together before changing the product.** Read this document together with the root `AGENTS.md`, the complete `docs/design-references/` folder, and the existing application code before making changes. Then implement the product in this repository. Do not stop after writing a plan.
 
-**Repository:** https://github.com/emmy16-glitch/DevWrapped  
+**Repository:** https://github.com/emmy16-glitch/DevWrapped-154d9  
 **Approved visual-reference commit:** https://github.com/emmy16-glitch/DevWrapped-154d9/commit/b269f223c3f14715a380f419f48bc0028c253b6d  
 **Reference directory:** `docs/design-references/`
 
