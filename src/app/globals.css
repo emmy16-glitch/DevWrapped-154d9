@@ -645,3 +645,25 @@ sform: scale(calc(var(--activity-scale,1) * 1.06)); }
 @media (max-width:560px) {
   .preview-frame canvas { max-height: 52dvh; }
 }
+
+/* December 2026 layout safety and data clarity */
+.stage { padding-bottom: calc(104px + env(safe-area-inset-bottom,0px)); }
+.welcome-stage { padding-bottom: calc(104px + env(safe-area-inset-bottom,0px)); }
+.welcome-spacer { flex: 0 0 10px; min-height: 10px; }
+.welcome-cta { gap: 8px; }
+.map-dock { bottom: calc(84px + env(safe-area-inset-bottom,0px)); }
+.hud-mid { gap: 8px; }
+.hud-count { color: #fff; font-size: .72rem; font-weight: 800; white-space: nowrap; text-shadow: 0 1px 3px rgba(0,0,0,.45); }
+.quiet-start-label { position: absolute; top: 80%; left: 50%; z-index: 4; transform: translate(-50%,-50%); padding: 7px 13px; color: #fff; background: rgba(35,26,112,.82); border: 1px solid rgba(255,255,255,.5); border-radius: 99px; font-size: clamp(.62rem,2.2vw,.82rem); font-weight: 800; white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,.2); pointer-events: none; }
+.node.active:not(.cur) { transform: scale(var(--activity-scale,1)); }
+.node.active:not(.cur):hover { transform: scale(calc(var(--activity-scale,1) * 1.06)); }
+.node.cur { transform: scale(calc(var(--activity-scale,1) * 1.12)); }
+.repo-activity { color: #4b2ba2; font-size: .72rem; font-weight: 800; white-space: nowrap; }
+.data-trust { display: flex; align-items: flex-start; gap: 9px; margin: 12px 0 0; padding: 11px 13px; color: #fff; background: rgba(25,55,135,.68); border: 1px solid rgba(255,255,255,.35); border-radius: 16px; font-size: .8rem; line-height: 1.45; }
+.data-trust .ico { flex: none; margin-top: 1px; }
+.progress-note { margin: 9px 0 0; color: #fff; font-size: .82rem; line-height: 1.4; }
+.quiet-month-card { display: flex; align-items: flex-start; gap: 14px; margin: 14px 0; padding: 18px; color: var(--ink); }
+.quiet-month-card > .ico { flex: none; color: #6b42d8; }
+.quiet-month-card p { margin: 5px 0 0; color: var(--ink2); }
+.month-scope { margin: 8px 0 0; color: #fff; font-size: .82rem; font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,.45); }
+.archetype h2 { text-transform: capitalize; }
